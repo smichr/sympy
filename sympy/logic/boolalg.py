@@ -1000,6 +1000,9 @@ class Not(BooleanFunction):
             a, b, c = args
             return And._to_nnf(Or(a, Not(c)), Or(Not(a), Not(b)), simplify=simplify, form=form)
 
+        if isinstance(expr, BooleanFunction):
+            return ~expr.to_nnf(simplify)
+
         raise ValueError("Illegal operator %s in expression" % func)
 
     def to_anf(self, deep=True):
@@ -1739,6 +1742,7 @@ def to_nnf(expr, simplify=True, form=None):
     (A | ~B | (A & ~B)) & (B | ~A | (B & ~A))
 
     """
+    expr = sympify(expr)
     if is_nnf(expr, simplify):
         return expr
     return expr.to_nnf(simplify, form=form)
@@ -1911,7 +1915,6 @@ def is_nnf(expr, simplified=True):
 
     """
 
-    expr = sympify(expr)
     if is_literal(expr):
         return True
 
@@ -2060,6 +2063,7 @@ def is_literal(expr):
             (isinstance(expr, AppliedPredicate) or a.is_Atom) for a in expr.args):
         return True
     return False
+
 
 
 def to_int_repr(clauses, symbols):
