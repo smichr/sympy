@@ -1004,7 +1004,7 @@ def _get_examples_ode_sol_factorable():
 
     'fact_07': {
         'eq': (f(x).diff(x)**2-1)*(f(x)*f(x).diff(x)-1),
-        'sol': [Eq(f(x), C1 - x), Eq(f(x), -sqrt(2)*sqrt(C1 + x)),Eq(f(x), sqrt(2)*sqrt(C1 + x)), Eq(f(x), C1 + x)]
+        'sol': [Eq(f(x), C1 - x), Eq(f(x), -sqrt(C1 + 2*x)),Eq(f(x), sqrt(C1 + 2*x)), Eq(f(x), C1 + x)]
     },
 
     'fact_08': {
@@ -1018,8 +1018,8 @@ def _get_examples_ode_sol_factorable():
          x)**5 + 4*f(x)*Derivative(f(x), x)**3 - 2*f(x)*Derivative(f(x),
          x) + Derivative(f(x), x)**4 - 2*Derivative(f(x), x)**2 + 1,
         'sol': [
-            Eq(f(x), C1 - x), Eq(f(x), -sqrt(2)*sqrt(C1 + x)),
-            Eq(f(x), sqrt(2)*sqrt(C1 + x)), Eq(f(x), C1 + x)
+            Eq(f(x), C1 - x), Eq(f(x), -sqrt(C1 + 2*x)),
+            Eq(f(x), sqrt(C1 + 2*x)), Eq(f(x), C1 + x)
         ]
     },
 
@@ -1130,12 +1130,12 @@ def _get_examples_ode_sol_liouville():
 
     'liouville_04': {
         'eq': diff(f(x), x, x) + 1/f(x)*(diff(f(x), x))**2 + 1/x*diff(f(x), x),
-        'sol': [Eq(f(x), -sqrt(2)*sqrt(C1 + C2*log(x))), Eq(f(x), sqrt(2)*sqrt(C1 + C2*log(x)))],
+        'sol': [Eq(f(x), -sqrt(C1 + C2*log(x))), Eq(f(x), sqrt(C1 + C2*log(x)))],
     },
 
     'liouville_05': {
         'eq': x*diff(f(x), x, x) + x/f(x)*diff(f(x), x)**2 + x*diff(f(x), x),
-        'sol': [Eq(f(x), -sqrt(2)*sqrt(C1 + C2*exp(-x))), Eq(f(x), sqrt(2)*sqrt(C1 + C2*exp(-x)))],
+        'sol': [Eq(f(x), -sqrt(C1 + C2*exp(-x))), Eq(f(x), sqrt(C1 + C2*exp(-x)))],
     },
 
     'liouville_06': {
@@ -1812,8 +1812,8 @@ def _get_examples_ode_sol_separable():
 
     'separable_21': {
         'eq': f(x)*diff(f(x), x) + x - 3*x*f(x)**2,
-        'sol': [Eq(f(x), -sqrt(3)*sqrt(C1*exp(3*x**2) + 1)/3),
-        Eq(f(x), sqrt(3)*sqrt(C1*exp(3*x**2) + 1)/3)],
+        'sol': [Eq(f(x), -sqrt(C1*exp(3*x**2) + 3)/3),
+        Eq(f(x), sqrt(C1*exp(3*x**2) + 3)/3)],
     },
 
     'separable_22': {
