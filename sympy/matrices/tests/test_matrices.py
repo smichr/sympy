@@ -2729,10 +2729,8 @@ def test_pinv_rank_deficient_when_diagonalization_fails():
         A_pinv = A.pinv(method="ED")
         AAp = A * A_pinv
         ApA = A_pinv * A
-        assert AAp.H == AAp
-
-        # Here ApA.H and ApA are equivalent expressions but they are very
-        # complicated expressions involving RootOfs. Using simplify would be
+        # Both Hermitian comparisons involve equivalent but very complicated
+        # expressions involving RootOfs. Using simplify would be
         # too slow and so would evalf so we substitute approximate values for
         # the RootOfs and then evalf which is less accurate but good enough to
         # confirm that these two matrices are equivalent.
@@ -2747,6 +2745,7 @@ def test_pinv_rank_deficient_when_diagonalization_fails():
             diff_approx = (M1 - M2).xreplace(rootofs_approx).evalf()
             return all(abs(e) < 1e-10 for e in diff_approx)
 
+        assert allclose(AAp.H, AAp)
         assert allclose(ApA.H, ApA)
 
 

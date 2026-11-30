@@ -549,7 +549,7 @@ def test_point_cflexure_slow_cases():
     b.apply_load(-5, 10, 0, 15)
     r0, r10, r15, m15 = symbols('R_0, R_10, R_15, M_15')
     b.solve_for_reaction_loads(r0, r10, r15, m15)
-    assert b.point_cflexure()==[5, Rational(149,8) - 3*sqrt(209)/8]
+    assert b.point_cflexure() == [5, 5*(Rational(149, 40) - 3*sqrt(209)/40)]
 
     # zero contra flexure points
     E = Symbol('E')
