@@ -1129,11 +1129,12 @@ class Liouville(SinglePatternODESolver):
     Examples
     ========
 
-    >>> from sympy import Function, dsolve, Eq, pprint
+    >>> from sympy import Function, dsolve, default_sort_key, pprint
     >>> from sympy.abc import x
     >>> f = Function('f')
-    >>> pprint(dsolve(diff(f(x), x, x) + diff(f(x), x)**2/f(x) +
-    ... diff(f(x), x)/x, f(x), hint='Liouville'))
+    >>> sol = dsolve(diff(f(x), x, x) + diff(f(x), x)**2/f(x) +
+    ... diff(f(x), x)/x, f(x), hint='Liouville')
+    >>> pprint(sorted(sol, key=default_sort_key))
                ________________           ________________
     [f(x) = -\/ C1 + C2*log(x) , f(x) = \/ C1 + C2*log(x) ]
 
