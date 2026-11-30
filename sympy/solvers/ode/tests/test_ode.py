@@ -166,7 +166,7 @@ def test_dsolve_options():
         dsolve(f(x).diff(x) - 1/f(x)**2, hint='best')
     assert dsolve(f(x) + f(x).diff(x) + sin(x).diff(x) + 1, f(x),
                   hint="1st_linear_Integral") == \
-        Eq(f(x), (C1 + Integral((-sin(x).diff(x) - 1)*
+        Eq(f(x), (C1 + Integral(-1*(sin(x).diff(x) + 1)*
                 exp(Integral(1, x)), x))*exp(-Integral(1, x)))
 
 

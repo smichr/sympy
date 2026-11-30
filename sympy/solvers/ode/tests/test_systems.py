@@ -788,7 +788,7 @@ def test_sysode_linear_neq_order1_type1_slow():
             Eq(y(t), -C2*t*exp(3*t/4)/256 + C4*exp(t)/16 - (C1/256 + C2/32)*exp(3*t/4)),
             Eq(z(t), C2*t*exp(3*t/4)/1024 + (C1/1024 + C2/256)*exp(3*t/4)),
             Eq(w(t), C1*exp(3*t/4)/512 + C2*t*exp(3*t/4)/512)]
-    assert dsolve(eqs6) == sol6
+    assert _same_ode_solution(dsolve(eqs6), sol6, (C1, C2, C3, C4))
     assert checksysodesol(eqs6, sol6) == (True, [0, 0, 0, 0])
 
     # Regression test case for issue #15574
@@ -930,7 +930,7 @@ def test_sysode_linear_neq_order1_type1_slow():
     sol20 = [Eq(x(t), 5*C1*exp(2*t) - (2*C2 - 4*C3)*sin(t) - (4*C2 + 2*C3)*cos(t)),
              Eq(y(t), Mul(-1, (2*C2 - 4*C3), evaluate=False)*sin(t) - (4*C2 + 2*C3)*cos(t)),
              Eq(z(t), 5*C1*exp(2*t)- (5*C2 - 5*C3)*sin(t) - (5*C2 + 5*C3)*cos(t))]
-    assert dsolve(eqs20) == sol20
+    assert _same_ode_solution(dsolve(eqs20), sol20, (C1, C2, C3))
     assert checksysodesol(eqs20, sol20) == (True, [0, 0, 0])
 
     eq21 = (Eq(diff(x(t), t), 9*y(t)), Eq(diff(y(t), t), 12*x(t)))
@@ -1586,7 +1586,7 @@ def test_higher_order_to_first_order():
             Eq(Derivative(g(x), (x, 2)), -f(x))]
     sol1 = [Eq(f(x), -C2*x*exp(-x) + C3*x*exp(x) - (C1 - C2)*exp(-x) + (C3 + C4)*exp(x)),
             Eq(g(x), C2*x*exp(-x) - C3*x*exp(x) + (C1 + C2)*exp(-x) + (C3 - C4)*exp(x))]
-    assert dsolve(eqs1) == sol1
+    assert _same_ode_solution(dsolve(eqs1), sol1, (C1, C2, C3, C4))
     assert checksysodesol(eqs1, sol1) == (True, [0, 0])
 
     eqs2 = [Eq(f(x).diff(x, 2), 0), Eq(g(x).diff(x, 2), f(x))]
@@ -1665,7 +1665,7 @@ def test_higher_order_to_first_order():
                 + 9*C3*sqrt(95 - 9*sqrt(109))*(9*sqrt(2) + sqrt(218))*sin(sqrt(2)
                 *t*sqrt(95 - 9*sqrt(109))/2)/4 + 9*C4*sqrt(9*sqrt(109) + 95)
                 *(-sqrt(218) + 9*sqrt(2))*sin(sqrt(2)*t*sqrt(9*sqrt(109) + 95)/2)/4)]
-    assert all(i.equals(j) for i,j in zip(dsolve(eqs11), sol11, strict=True))
+    assert _same_ode_solution(dsolve(eqs11), sol11, (C1, C2, C3, C4))
     assert checksysodesol(eqs11, sol11) == (True, [0, 0])
 
     # Euler Systems

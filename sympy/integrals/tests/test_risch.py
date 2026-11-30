@@ -806,6 +806,16 @@ def test_integrate_primitive_nonelementary_residual():
         assert cancel(together(diff(g, x) + i.function - f)) == 0
 
 
+def test_integrate_hyperexponential_nonelementary_residual():
+    DE = DifferentialExtension(extension={
+        'D': [Poly(1, x), Poly(2*x*t, t)],
+        'Tfuncs': [Lambda(x, exp(x**2))]})
+    g, i, b = integrate_hyperexponential(Poly(t**2 + 2*x, t), Poly(t, t), DE)
+    assert not b
+    assert g == -exp(-x**2)
+    assert i == NonElementaryIntegral(exp(x**2), x)
+
+
 def test_bound_degree_limited_integrate():
     # bound_degree() used to raise "TypeError: '>' not supported between
     # instances of 'Poly' and 'int'" on these when the sharp primitive-case
