@@ -1342,9 +1342,13 @@ class Beam:
             left_val = bm.subs(x, left_mid)
             right_val = bm.subs(x, right_mid)
 
-            product=left_val*right_val
-            if isinstance(product,Expr):
-                if product.is_negative:
+            product = left_val*right_val
+            if isinstance(product, Expr):
+                negative = product.is_negative
+                if negative is None:
+                    # Distributing numeric coefficients can expose the sign.
+                    negative = (left_val.exx*right_val.exx).is_negative
+                if negative:
                     points.append(point)
         return points
 

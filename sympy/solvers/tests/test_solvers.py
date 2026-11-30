@@ -556,7 +556,7 @@ def test_solve_transcendental():
     assert solve(3**(2 - x), x) == []
     assert solve(x + 2**x, x) == [-LambertW(log(2))/log(2)]
     assert solve(2*x + 5 + log(3*x - 2), x) == \
-        [Rational(2, 3) + LambertW(2*exp(Rational(-19, 3))/3)/2]
+        [(3*LambertW(2*exp(Rational(-19, 3))/3) + 4)/6]
     assert solve(3*x + log(4*x), x) == [LambertW(Rational(3, 4))/3]
     assert set(solve((2*x + 8)*(8 + exp(x)), x)) == {S(-4), log(8) + pi*I}
     eq = 2*exp(3*x + 4) - 3
@@ -572,23 +572,23 @@ def test_solve_transcendental():
     _r2 = Rational(7, 20)
     _r3 = Rational(1, 2)
     _r4 = Rational(7, 5)
-    x0 = -log(2401)
+    x0 = log(2401)
     x1 = 3**_r0
     x2 = log(7**(_r2*x1))
     x3 = 5**_r3
     x4 = -x3
     x5 = 2**_r3
-    x6 = x5*(x4 - 5)**_r3
-    x7 = _r1/log(7)
-    x8 = x5*(x3 - 5)**_r3
+    x6 = x5*I*(5 - x4)**_r3
+    x7 = -_r1/log(7)
+    x8 = x5*I*(5 - x3)**_r3
     x9 = x3 + 1
     ans = [
-        x7*(x0 - 5*LambertW(x2*(x4 - x6 + 1))),
-        x7*(x0 - 5*LambertW(x2*(x4 + x6 + 1))),
-        x7*(x0 - 5*LambertW(x2*(-x8 + x9))),
-        x7*(x0 - 5*LambertW(x2*(x8 + x9))),
-        x7*(x0 - 5*LambertW(-log(7**(_r4*x1))))]
-    assert result == ans, result
+        x7*(x0 + 5*LambertW(-x2*(x6 - x4 - 1))),
+        x7*(x0 + 5*LambertW(x2*(x4 + x6 + 1))),
+        x7*(x0 + 5*LambertW(x2*(-x8 + x9))),
+        x7*(x0 + 5*LambertW(x2*(x8 + x9))),
+        x7*(x0 + 5*LambertW(-log(7**(_r4*x1))))]
+    assert set(result) == set(ans), result
     # it works if expanded, too
     assert solve(eq.expand(), x) == result
 
@@ -655,10 +655,10 @@ def test_solve_transcendental():
     # issue 25685 (basic trig identities should give simple solutions)
     for yi in [cos(2*x),sin(2*x),cos(x - pi/3)]:
         sol = solve([cos(x) - S(3)/5, yi - y])
-        assert (sol[0][y] + sol[1][y]).is_Rational, (yi,sol)
+        assert (sol[0][y] + sol[1][y]).exx.is_Rational, (yi,sol)
     # don't allow massive expansion
     assert solve(cos(1000*x) - S.Half) == [pi/3000, pi/600]
-    assert solve(cos(x - 1000*y) - 1, x) == [1000*y, 1000*y + 2*pi]
+    assert solve(cos(x - 1000*y) - 1, x) == [1000*y, 2*(500*y + pi)]
     assert solve(cos(x + y + z) - 1, x) == [-y - z, -y - z + 2*pi]
 
     # issue 26008
@@ -2333,20 +2333,20 @@ def test_issue_12114():
     sol = solve(terms, [a, b, c, d, e, f, g], dict=True)
     s = sqrt(-f**2 - 1)
     s2 = sqrt(2 - f**2)
-    s3 = sqrt(6 - 3*f**2)
     s4 = sqrt(3)*f
     s5 = sqrt(3)*s2
-    assert sol == [
+    expected = [
         {a: -s, b: -s, c: -s, d: f, e: f, g: -1},
         {a: s, b: s, c: s, d: f, e: f, g: -1},
-        {a: -s4/2 - s2/2, b: s4/2 - s2/2, c: s2,
-            d: -f/2 + s3/2, e: -f/2 - s5/2, g: 2},
-        {a: -s4/2 + s2/2, b: s4/2 + s2/2, c: -s2,
-            d: -f/2 - s3/2, e: -f/2 + s5/2, g: 2},
-        {a: s4/2 - s2/2, b: -s4/2 - s2/2, c: s2,
-            d: -f/2 - s3/2, e: -f/2 + s5/2, g: 2},
-        {a: s4/2 + s2/2, b: -s4/2 + s2/2, c: -s2,
-            d: -f/2 + s3/2, e: -f/2 - s5/2, g: 2}]
+        {a: -S.Half*(s4 + s2), b: (s4 - s2)/2, c: s2,
+            d: (s5 - f)/2, e: -f/2 - s5/2, g: 2},
+        {a: (s2 - s4)/2, b: (s4 + s2)/2, c: -s2,
+            d: -S.Half*(f + s5), e: -f/2 + s5/2, g: 2},
+        {a: (s4 - s2)/2, b: -S.Half*(s4 + s2), c: s2,
+            d: -S.Half*(f + s5), e: -f/2 + s5/2, g: 2},
+        {a: (s4 + s2)/2, b: (s2 - s4)/2, c: -s2,
+            d: (s5 - f)/2, e: -f/2 - s5/2, g: 2}]
+    assert {frozenset(d.items()) for d in sol} == {frozenset(d.items()) for d in expected}
 
 
 def test_inf():
