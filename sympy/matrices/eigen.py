@@ -1261,7 +1261,8 @@ def _jordan_form(M: Tmat,
     if has_floats:
         from sympy.simplify import nsimplify
         # Rationalize each distinct Float once across the whole matrix.
-        mat = mat._new(nsimplify(mat, rational=True))
+        mat = mat.subs({f: nsimplify(f, rational=True) for f in mat.atoms(Float)},
+                       simultaneous=True)
 
     # check if matrix is rational
     has_rationals = all(num.is_number and num.is_rational for num in list(mat.iter_values()))
