@@ -417,7 +417,7 @@ def test_issue_6169():
     assert cse(r) == ([], [r])
     # and a check that the right thing is done with the new
     # mechanism
-    assert sub_post(sub_pre((-x - y)*z - x - y)).ec == -z*(x + y) - x - y
+    assert sub_post(sub_pre((-x - y)*z - x - y)).ex == -z*(x + y) - x - y
 
 
 def test_cse_Indexed():

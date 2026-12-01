@@ -318,7 +318,7 @@ class Sum(AddWithLimits, ExprWithIntLimits):
             return
         w, y, z = Wild('w', exclude=[i]), Wild('y', exclude=[i]), Wild('z', exclude=[i])
         if result := f.match((w * i + y) ** (-z)):
-            s = result[z].ec
+            s = result[z].ex
             coeff = 1 / result[w] ** s
             q = result[y] / result[w] + a
             return Piecewise((coeff * zeta(s, q),

@@ -121,7 +121,7 @@ def test_MatrixStudentT():
     exprd = gamma(v/2 + 1)*Determinant(Matrix([[1]]) + Sigma**(-1)*(-Location + Y)*Omega**(-1)*(-Location.T + Y.T))**((-v - 2)/2) / \
             (pi*gamma(v/2)*sqrt(Determinant(Omega))*Determinant(Sigma))
 
-    assert density(M)(Y).replace(gamma, lambda t: gamma(t.ec)) == exprd
+    assert density(M)(Y).replace(gamma, lambda t: gamma(t.ex)) == exprd
     raises(ValueError, lambda: density(M)(1))
     raises(ValueError, lambda: MatrixStudentT('M', 1, [1, 2], [[1, 0], [0, 1]], [[1, 0], [2, 1]]))
     raises(ValueError, lambda: MatrixStudentT('M', 1, [1, 2], [[1, 0], [2, 1]], [[1, 0], [0, 1]]))

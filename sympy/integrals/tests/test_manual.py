@@ -34,7 +34,7 @@ f = Function('f')
 def assert_is_integral_of(f: Expr, F: Expr):
     result = manualintegrate(f, x)
     def canonical(expr):
-        return bottom_up(expr, lambda e: e.ec if e.is_Add or e.is_Mul else e)
+        return bottom_up(expr, lambda e: e.ex if e.is_Add or e.is_Mul else e)
     assert result.exx == F.exx or canonical(result.exx) == canonical(F.exx)
     assert F.diff(x).equals(f)
 
@@ -80,7 +80,7 @@ def test_manualintegrate_parts():
     assert manualintegrate(2*x*cos(x), x) == 2*(x*sin(x) + cos(x))
     assert manualintegrate(x * log(x), x) == x**2*log(x)/2 - x**2/4
     assert manualintegrate(log(x), x) == x * log(x) - x
-    assert manualintegrate((3*x**2 + 5) * exp(x), x).ec == \
+    assert manualintegrate((3*x**2 + 5) * exp(x), x).ex == \
         3*x**2*exp(x) - 6*x*exp(x) + 11*exp(x)
     assert manualintegrate(atan(x), x) == x*atan(x) - log(x**2 + 1)/2
 
@@ -108,7 +108,7 @@ def test_manualintegrate_trigonometry():
 
     assert manualintegrate(x * sec(x**2), x) == log(tan(x**2) + sec(x**2))/2
     assert manualintegrate(cos(x)*csc(sin(x)), x) == -log(cot(sin(x)) + csc(sin(x)))
-    assert manualintegrate(cos(3*x)*sec(x), x).ec == -x + sin(2*x)
+    assert manualintegrate(cos(3*x)*sec(x), x).ex == -x + sin(2*x)
     assert manualintegrate(sin(3*x)*sec(x), x) == \
         (log(-1*(2*cos(2*x) + 2)) - 2*cos(2*x))/2
 
@@ -147,7 +147,7 @@ def test_manualintegrate_bioche_substitution():
     F = (log(tan(x + pi/4) + 2)/5
          - log(tan(x + pi/4)**2 + 1)/10
          + 2*atan(tan(x + pi/4))/5)
-    assert manualintegrate(f, x).ec == F
+    assert manualintegrate(f, x).ex == F
     assert (F.diff(x) - f).trigsimp() == 0
 
     # The double-angle substitution produces a quadratic whose discriminant
@@ -227,7 +227,7 @@ def test_manualintegrate_bioche_substitution():
     # Cotangent must be treated as a polynomial generator in the guard above
     f = 1/(cot(x)**2 + 1)
     F = atan(tan(x))/2 - tan(x)/(2*(tan(x)**2 + 1))
-    assert manualintegrate(f, x).ec == F
+    assert manualintegrate(f, x).ex == F
     assert (F.diff(x) - f).rewrite(exp).cancel() == 0
 
     f = 1/(csc(2*x) + 2)
@@ -337,7 +337,7 @@ def test_manualintegrate_trigpowers():
 
     argument = 3*x + 2
     f, F = sin(argument)**3*cos(argument)**2, cos(argument)**5/15 - cos(argument)**3/9
-    assert manualintegrate(f, x).ec == F
+    assert manualintegrate(f, x).ex == F
     assert (F.diff(x) - f).trigsimp() == 0
     f, F = tan(argument)**3*sec(argument)**2, (sec(argument)**2 - 1)**2/12
     assert manualintegrate(f, x) == F
@@ -372,7 +372,7 @@ def test_manualintegrate_trigpowers():
     assert manualintegrate(f, x) == F
     assert (F.diff(x) - f).rewrite(exp).cancel() == 0
     f, F = cot(2*x)**-4, tan(2*x)**3/6 - tan(2*x)/2 + x
-    assert manualintegrate(f, x).ec == F
+    assert manualintegrate(f, x).ex == F
     assert (F.diff(x) - f).rewrite(exp).cancel() == 0
 
 
@@ -453,12 +453,12 @@ def test_manualintegrate_inversetrig():
     assert manualintegrate(x*atan(a*x), x) == -a*(x/a**2 - Piecewise((x, Eq(a**2, 0)),
                                             (atan(x/sqrt(a**(-2)))/(a**2*sqrt(a**(-2))), True))/a**2)/2 + x**2*atan(a*x)/2
     # acsc
-    assert manualintegrate(acsc(x), x).ec == x*acsc(x) - log(sqrt(1 - 1/x**2) - 1)/2 + log(sqrt(1 - 1/x**2) + 1)/2
+    assert manualintegrate(acsc(x), x).ex == x*acsc(x) - log(sqrt(1 - 1/x**2) - 1)/2 + log(sqrt(1 - 1/x**2) + 1)/2
     assert manualintegrate(acsc(a*x), x).exx == (a*x*acsc(a*x) - log(sqrt(1 - 1/(a**2*x**2)) - 1)/2 +
                                               log(sqrt(1 - 1/(a**2*x**2)) + 1)/2)/a
     assert manualintegrate(x*acsc(a*x), x) == x**2*acsc(a*x)/2 + x*sqrt(1 - 1/(a**2*x**2))/(2*a)
     # asec
-    assert manualintegrate(asec(x), x).ec == x*asec(x) + log(sqrt(1 - 1/x**2) - 1)/2 - log(sqrt(1 - 1/x**2) + 1)/2
+    assert manualintegrate(asec(x), x).ex == x*asec(x) + log(sqrt(1 - 1/x**2) - 1)/2 - log(sqrt(1 - 1/x**2) + 1)/2
     assert manualintegrate(asec(a*x), x).exx == (a*x*asec(a*x) + log(sqrt(1 - 1/(a**2*x**2)) - 1)/2 -
                                         log(sqrt(1 - 1/(a**2*x**2)) + 1)/2)/a
     assert manualintegrate(x*asec(a*x), x) == x**2*asec(a*x)/2 - x*sqrt(1 - 1/(a**2*x**2))/(2*a)
@@ -996,7 +996,7 @@ def test_cyclic_parts():
 @slow
 def test_issue_10847_slow():
     assert manualintegrate((4*x**4 + 4*x**3 + 16*x**2 + 12*x + 8)
-                           / (x**6 + 2*x**5 + 3*x**4 + 4*x**3 + 3*x**2 + 2*x + 1), x).ec == \
+                           / (x**6 + 2*x**5 + 3*x**4 + 4*x**3 + 3*x**2 + 2*x + 1), x).ex == \
                            2*x/(x**2 + 1) + 3*atan(x) - 1/(x**2 + 1) - 3/(x + 1)
 
 

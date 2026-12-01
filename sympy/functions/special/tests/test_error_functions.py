@@ -429,7 +429,7 @@ def test_ei():
                 -uppergamma(0, x*polar_lift(-1)) - I*pi, x)
     assert mytn(Ei(x), Ei(x).rewrite(expint),
                 -expint(1, x*polar_lift(-1)) - I*pi, x)
-    assert Ei(x).rewrite(expint).rewrite(Ei).ec == Ei(x)
+    assert Ei(x).rewrite(expint).rewrite(Ei).ex == Ei(x)
     assert Ei(x*exp_polar(2*I*pi)) == Ei(x) + 2*I*pi
     assert Ei(x*exp_polar(-2*I*pi)) == Ei(x) - 2*I*pi
 
@@ -482,7 +482,7 @@ def test_expint():
         x**(y - 1)*(exp(-2*I*pi*y) - 1)*gamma(-y + 1) + expint(y, x)
     assert expint(2, x*exp_polar(2*I*pi)) == 2*I*pi*x + expint(2, x)
     assert expint(2, x*exp_polar(-2*I*pi)) == -2*I*pi*x + expint(2, x)
-    assert expint(1, x).rewrite(Ei).rewrite(expint).ec == expint(1, x)
+    assert expint(1, x).rewrite(Ei).rewrite(expint).ex == expint(1, x)
     assert expand_func(expint(1, x)) == expint(1, x)
     assert expand_func(expint(2, x)) == exp(-x) - x*expint(1, x)
     assert expand_func(expint(3, x)) == x**2*expint(1, x)/2 + (1 - x)*exp(-x)/2

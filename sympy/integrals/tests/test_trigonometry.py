@@ -64,18 +64,18 @@ def test_trigintegrate_even():
     assert trigintegrate(sin(x)**2 * cos(x)**2, x) == \
         (x - sin(2*x)*cos(2*x)/2)/8
 
-    assert trigintegrate(sin(x)**4 * cos(x)**2, x).exx.ec == \
+    assert trigintegrate(sin(x)**4 * cos(x)**2, x).exx.ex == \
         x/16 - sin(x) *cos(x)/16 - sin(x)**3*cos(x)/24 + \
         sin(x)**5*cos(x)/6
 
-    assert trigintegrate(sin(x)**2 * cos(x)**4, x).exx.ec == \
+    assert trigintegrate(sin(x)**2 * cos(x)**4, x).exx.ex == \
         x/16 + cos(x) *sin(x)/16 + cos(x)**3*sin(x)/24 - \
         cos(x)**5*sin(x)/6
 
     assert trigintegrate(sin(x)**(-4), x) == -2*cos(x)/(3*sin(x)) \
         - cos(x)/(3*sin(x)**3)
 
-    assert trigintegrate(cos(x)**(-6), x).ec == sin(x)/(5*cos(x)**5) \
+    assert trigintegrate(cos(x)**(-6), x).ex == sin(x)/(5*cos(x)**5) \
         + 4*sin(x)/(15*cos(x)**3) + 8*sin(x)/(15*cos(x))
 
 

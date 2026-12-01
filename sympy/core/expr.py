@@ -3695,7 +3695,7 @@ class Expr(Basic, EvalfMixin):
 
     @property
     def ex(self):
-        """Expand rational coefficients over sums in terms without full expansion.
+        """Distribute numeric coefficients over sums and canonicalize the outer Add.
 
         Examples
         ========
@@ -3704,21 +3704,16 @@ class Expr(Basic, EvalfMixin):
         >>> (2*(x + 3*(y + 1))).ex
         2*x + 6*(y + 1)
         """
+        from .add import Add
         from .mul import _expand_2arg_once
-        return _expand_2arg_once(self)
+        result = _expand_2arg_once(self)
+        return Add(*result.args) if result.is_Add else result
 
     @property
     def exx(self):
         """Recursively distribute numeric coefficients over Add expressions."""
         from .mul import expand_2arg
         return expand_2arg(self)
-
-    @property
-    def ec(self):
-        """Return a canonical sum after distributing rationals on terms."""
-        from .add import Add
-        result = self.ex
-        return Add(*result.args) if result.is_Add else result
 
     @cacheit
     def expand(

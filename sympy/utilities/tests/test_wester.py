@@ -919,7 +919,7 @@ def test_M6():
 
 def test_M7():
     # TODO: Replace solve with solveset, as of now test fails for solveset
-    assert {i.ec for i in solve(x**8 - 8*x**7 + 34*x**6 - 92*x**5 + 175*x**4 - 236*x**3 +
+    assert {i.ex for i in solve(x**8 - 8*x**7 + 34*x**6 - 92*x**5 + 175*x**4 - 236*x**3 +
         226*x**2 - 140*x + 46, x)} == {
         -sqrt(2)*sqrt(-I*sqrt(4*sqrt(3) + 3) - 3)/2 + 1,
         sqrt(2)*sqrt(-I*sqrt(4*sqrt(3) + 3) - 3)/2 + 1,
@@ -2363,7 +2363,7 @@ def test_V6():
 
 def test_V7():
     r1 = integrate(sinh(x)**4/cosh(x)**2)
-    assert r1.simplify().ec == x*R(-3, 2) + sinh(x)**3/(2*cosh(x)) + 3*tanh(x)/2
+    assert r1.simplify().ex == x*R(-3, 2) + sinh(x)**3/(2*cosh(x)) + 3*tanh(x)/2
 
 
 @XFAIL
@@ -2419,7 +2419,7 @@ def test_V15():
 
 
 def test_V16():
-    assert integrate(cos(5*x)*Ci(2*x), x).ec == (Ci(2*x)*sin(5*x)/5 - (Si(3*x) + Si(7*x))/10).ec
+    assert integrate(cos(5*x)*Ci(2*x), x).ex == (Ci(2*x)*sin(5*x)/5 - (Si(3*x) + Si(7*x))/10).ex
 
 @XFAIL
 def test_V17():
@@ -2943,7 +2943,7 @@ def test_Y5_Y6():
     D = (
         -F + s**2*Y(s) - s*y(0) + Y(s) - Subs(Derivative(y(t), t), t, 0) -
         4*exp(-s)/s + 4*exp(-2*s)/s)
-    assert D.ec == 0
+    assert D.ex == 0
 # Now, solve for Y(s) and then take the inverse Laplace transform
 #   => Y(s) = s/(s^2 + 1) + 4 [1/s - s/(s^2 + 1)] [e^(-s) - e^(-2 s)]
 #   => y(t) = cos t + 4 {[1 - cos(t - 1)] H(t - 1) - [1 - cos(t - 2)] H(t - 2)}

@@ -256,8 +256,8 @@ def test_nthroot():
     q = 1 + sqrt(2) + 7*sqrt(6) + 2*sqrt(10)
     assert nthroot(expand_multinomial(q**5), 5, 8) == q
     q = 1 + sqrt(2) - 2*sqrt(3) + 1171*sqrt(6)
-    assert nthroot(expand_multinomial(q**3), 3).ec == q
-    assert nthroot(expand_multinomial(q**6), 6).ec == q
+    assert nthroot(expand_multinomial(q**3), 3).ex == q
+    assert nthroot(expand_multinomial(q**6), 6).ex == q
 
 
 def test_nthroot1():
@@ -383,7 +383,7 @@ def test_nsimplify():
     assert nsimplify(1) == 1
     assert nsimplify(1 + x) == 1 + x
     assert nsimplify(2.7) == Rational(27, 10)
-    assert nsimplify(1 - GoldenRatio).ec == S.Half - sqrt(5)/2
+    assert nsimplify(1 - GoldenRatio).ex == S.Half - sqrt(5)/2
     assert nsimplify((1 + sqrt(5))/4, [GoldenRatio]) == GoldenRatio/2
     assert nsimplify(2/GoldenRatio, [GoldenRatio]) == 2*GoldenRatio - 2
     assert nsimplify(exp(pi*I*Rational(5, 3), evaluate=False)) == \

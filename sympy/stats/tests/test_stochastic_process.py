@@ -476,7 +476,7 @@ def test_BernoulliProcess():
     X = BernoulliProcess("X", p=Rational(1,3), success='H', failure='T')
     assert X.state_space == FiniteSet('H', 'T')
     H, T = symbols("H,T")
-    assert E(X[1]+X[2]*X[3]).ec == H**2/9 + 4*H*T/9 + H/3 + 4*T**2/9 + 2*T/3
+    assert E(X[1]+X[2]*X[3]).ex == H**2/9 + 4*H*T/9 + H/3 + 4*T**2/9 + 2*T/3
 
     t, x = symbols('t, x', positive=True, integer=True)
     assert isinstance(B[t], RandomIndexedSymbol)
@@ -676,8 +676,8 @@ def test_WienerProcess():
     assert X.joint_distribution(4, 6) == JointDistributionHandmade(
         Lambda((X(4), X(6)), sqrt(6)*exp(-X(4)**2/8)*exp(-X(6)**2/12)/(24*pi)))
 
-    assert P(X(t) < 3).simplify().ec == erf(3*sqrt(2)/(2*sqrt(t)))/2 + S(1)/2
-    assert P(X(t) > 2, Contains(t, Interval.Lopen(3, 7))).simplify().ec == S(1)/2 -\
+    assert P(X(t) < 3).simplify().ex == erf(3*sqrt(2)/(2*sqrt(t)))/2 + S(1)/2
+    assert P(X(t) > 2, Contains(t, Interval.Lopen(3, 7))).simplify().ex == S(1)/2 -\
                 erf(sqrt(2)/2)/2
 
     # Equivalent to P(X(1)>1)**4

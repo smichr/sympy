@@ -82,8 +82,7 @@ def test_mul_no_auto_distribute():
 
 
 def test_expand_2arg_property():
-    # A rational coefficient expands without requiring general multiplication
-    # expansion or rebuilding the already-formed terms.
+    # A numeric coefficient expands without general multiplication expansion.
     e = 2*(x + y)
     assert e.is_Mul and e.ex == 2*x + 2*y
     e = S.Half*(2*x + y)
@@ -93,7 +92,7 @@ def test_expand_2arg_property():
 
     q = a - (x + y) + 2*(x + 2*(y - 3))
     assert q.ex != q
-    assert q.ex.has(2*x + 4*(y - 3))
+    assert q.ex == a + x - y + 4*(y - 3)
     assert ((2*q).ex/2).ex == q  # no structure lost
 
 
@@ -1836,7 +1835,7 @@ def test_Add_as_content_primitive():
     # the coefficient may sort to a position other than 0
     p = 3 + x + y
     assert (2*p).expand().as_content_primitive() == (2, p)
-    assert (2.0*p).expand().as_content_primitive() == (1, (2.*p).ec)
+    assert (2.0*p).expand().as_content_primitive() == (1, (2.*p).ex)
     p *= -1
     assert (2*p).expand().as_content_primitive() == (2, p.ex)
 
@@ -2646,10 +2645,11 @@ def test_issue_22021():
         assert (-1*e).args == (-1, e)
     u = Add(1, x, x, evaluate=False)
     assert (2*u).is_Mul and (2*u).args == (2, u)
-    assert (2*u).ex == (2*u).exx == Add(*[2*i for i in u.args], evaluate=False)
-    assert (2*u).ec == 4*x + 2
+    assert (2*u).exx == Add(*[2*i for i in u.args], evaluate=False)
+    assert (2*u).ex == 4*x + 2
+    assert (2*(x + 1) - 2*x - 2).ex == 0
     q = (2*(1 + 2*(x + 1)))
-    assert q.ec == q.ex == 2 + 4*(x + 1)
+    assert q.ex == 2 + 4*(x + 1)
 
 
 def test_issue_22244():

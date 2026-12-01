@@ -314,11 +314,11 @@ class exp(ExpBase, metaclass=ExpMeta):
             coeff = arg.as_coefficient(pi*I)
             if coeff:
                 if coeff.is_Mul:
-                    coeff = coeff.ec
+                    coeff = coeff.ex
                 twice = 2*coeff
                 integer = twice.is_integer
                 if integer is None:
-                    integer = twice.ec.is_integer
+                    integer = twice.ex.is_integer
                 if integer:
                     if coeff.is_even:
                         return S.One
@@ -1296,7 +1296,7 @@ class LambertW(DefinedFunction):
             if ceiling(n/lte) >= 1:
                 s = Add(*[(-S.One)**(k - 1)*Integer(k)**(k - 2)/
                           factorial(k - 1)*arg**k for k in range(1, ceiling(n/lte))])
-                s = expand_multinomial(s).ec
+                s = expand_multinomial(s).ex
             else:
                 s = S.Zero
 

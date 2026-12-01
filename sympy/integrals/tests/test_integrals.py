@@ -85,11 +85,11 @@ def test_principal_value():
 
     s = x ** 2 / (x ** 2 - 1)
     assert Integral(s, (x, -oo, oo)).principal_value() is oo
-    assert Integral(s, (x, -2, 2)).principal_value().ec == -log(3) + 4
+    assert Integral(s, (x, -2, 2)).principal_value().ex == -log(3) + 4
 
     f = 1 / ((x ** 2 - 1) * (1 + x ** 2))
     assert Integral(f, (x, -oo, oo)).principal_value() == -pi / 2
-    assert Integral(f, (x, -2, 2)).principal_value().ec == -atan(2) - log(3) / 2
+    assert Integral(f, (x, -2, 2)).principal_value().ex == -atan(2) - log(3) / 2
 
 
 def diff_test(i):
@@ -421,7 +421,7 @@ def test_issue_13733():
     s = Symbol('s', positive=True)
     pz = exp(-(z - y)**2/(2*s*s))/sqrt(2*pi*s*s)
     pzgx = integrate(pz, (z, x, oo))
-    assert integrate(pzgx, (x, 0, oo)).ec == sqrt(2)*s*exp(-y**2/(2*s**2))/(2*sqrt(pi)) + \
+    assert integrate(pzgx, (x, 0, oo)).ex == sqrt(2)*s*exp(-y**2/(2*s**2))/(2*sqrt(pi)) + \
         y*erf(sqrt(2)*y/(2*s))/2 + y/2
 
 
@@ -881,7 +881,7 @@ def test_subs5():
     assert e.subs(x, 5) == Integral(exp(-x**2), (x, 5))
     e = Integral(exp(x), x)
     assert (e.subs(x,1) - e.subs(x,0) - Integral(exp(x), (x, 0, 1))
-        ).doit().ec == 0
+        ).doit().ex == 0
 
 
 def test_subs6():
@@ -1537,7 +1537,7 @@ def test_issue_8901():
 def test_issue_8945():
     assert integrate(sin(x)**3/x, (x, 0, 1)) == -Si(3)/4 + 3*Si(1)/4
     assert integrate(sin(x)**3/x, (x, 0, oo)) == pi/4
-    assert integrate(cos(x)**2/x**2, x).ec == -Si(2*x) - cos(2*x)/(2*x) - 1/(2*x)
+    assert integrate(cos(x)**2/x**2, x).ex == -Si(2*x) - cos(2*x)/(2*x) - 1/(2*x)
 
 
 def test_issue_7130():
@@ -1624,7 +1624,7 @@ def test_issue_8440_14040():
 
 def test_issue_14096():
     assert integrate(1/(x + y)**2, (x, 0, 1)) == -1/(y + 1) + 1/y
-    assert integrate(1/(1 + x + y + z)**2, (x, 0, 1), (y, 0, 1), (z, 0, 1)).ec == \
+    assert integrate(1/(1 + x + y + z)**2, (x, 0, 1), (y, 0, 1), (z, 0, 1)).ex == \
         -4*log(4) - 6*log(2) + 9*log(3)
 
 
@@ -1819,7 +1819,7 @@ def test_issue_15494():
     assert abs(solution.subs(s, 1) - (-3.67440080236188)) <= 1e-8
 
     integrand = (exp(s/2) - 2*exp(S(8)/5*s) + exp(s))*exp(s)
-    assert integrate(integrand, s).ec == -10*exp(13*s/5)/13 + 2*exp(3*s/2)/3 + exp(2*s)/2
+    assert integrate(integrand, s).ex == -10*exp(13*s/5)/13 + 2*exp(3*s/2)/3 + exp(2*s)/2
 
 
 def test_li_integral():
@@ -1939,7 +1939,7 @@ def test_issue_21024():
     f = log(x)*log(4*x) + log(3*x + exp(2))
     F = x*log(x)**2 + x*log(3*x + exp(2)) - x*(-1 + 2*log(2)) + \
         (-2*x + 2*x*log(2))*log(x) + exp(2)*log(3*x + exp(2))/3
-    assert F == integrate(f, x).ec
+    assert F == integrate(f, x).ex
 
     f = (x + exp(3))/x**2
     F = log(x) - exp(3)/x
@@ -1959,7 +1959,7 @@ def test_issue_21024():
 
     f = log(x + exp(5)/x)
     F = x*log(x + exp(5)/x) - x + 2*exp(Rational(5, 2))*atan(x*exp(Rational(-5, 2)))
-    assert F == integrate(f, x).ec
+    assert F == integrate(f, x).ex
 
     f = x**5/(x + E)
     F = x**5/5 - E*x**4/4 + x**3*exp(2)/3 - x**2*exp(3)/2 + x*exp(4) - exp(5)*log(x + E)
@@ -2011,7 +2011,7 @@ def test_issue_21024():
 
     f = log(x + 4*sinh(4))
     F = x*log(x + 4*sinh(4)) - x + 4*log(x + 4*sinh(4))*sinh(4)
-    assert F == integrate(f, x).ec
+    assert F == integrate(f, x).ex
 
     f = -x + 20*(exp(-5) - atan(4)/x)**3*sin(4)/x
     F = (-x**2*exp(15)/2 + 20*log(x)*sin(4) - (-180*x**2*exp(5)*sin(4)*atan(4) + 90*x*exp(10)*sin(4)*atan(4)**2 - \
@@ -2105,7 +2105,7 @@ def test_issue_11254d():
 
 
 def test_issue_22863():
-    i = integrate((3*x**3-x**2+2*x-4)/sqrt(x**2-3*x+2), (x, 0, 1)).ec
+    i = integrate((3*x**3-x**2+2*x-4)/sqrt(x**2-3*x+2), (x, 0, 1)).ex
     assert i == -101*sqrt(2)/8 - 135*log(3 - 2*sqrt(2))/16
     assert math.isclose(i.n(), -2.98126694400554)
 
@@ -2343,7 +2343,7 @@ def test_integration_of_piecewise_with_simbolic_boundaries():
         ),
         (nan, True))
 
-    assert integrate(f1 * I2, (t1, 0, 3)).ec == a1**3/6 + a1**2*a2/2 \
+    assert integrate(f1 * I2, (t1, 0, 3)).ex == a1**3/6 + a1**2*a2/2 \
         + a1**2*a3/2 + a1*a2**2/2 + a1*a2*a3 + a1*a3**2/2 + a2**3/6 + a2**2*a3/2 + a2*a3**2/2 + a3**3/6
 
     assert integrate( Piecewise( (2,t2<1) , (nan , True)) , (t2,0,t1) ) == \

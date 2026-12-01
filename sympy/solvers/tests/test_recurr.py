@@ -320,7 +320,7 @@ def test_issue_8697():
                   a(n), {a(0): 1, a(1): 3, a(2): 8}) == 3*2**n - n - 2
 
     # From issue thread (but fixed by https://github.com/diofant/diofant/commit/da9789c6cd7d0c2ceeea19fbf59645987125b289):
-    assert rsolve(a(n) - 2*a(n - 1) - n, a(n), {a(0): 1}).ec == 3*2**n - n - 2
+    assert rsolve(a(n) - 2*a(n - 1) - n, a(n), {a(0): 1}).ex == 3*2**n - n - 2
 
 
 def test_diofantissue_294():
@@ -335,9 +335,9 @@ def test_diofantissue_294():
 
 def test_issue_15553():
     f = Function("f")
-    assert rsolve(Eq(f(n), 2*f(n - 1) + n), f(n)).ec == 2**n*C0 - n - 2
+    assert rsolve(Eq(f(n), 2*f(n - 1) + n), f(n)).ex == 2**n*C0 - n - 2
     assert rsolve(Eq(f(n + 1), 2*f(n) + n**2 + 1), f(n)) == 2**n*C0 - n**2 - 2*n - 4
     assert rsolve(Eq(f(n + 1), 2*f(n) + n**2 + 1), f(n), {f(1): 0}) == 7*2**n/2 - n**2 - 2*n - 4
     assert rsolve(Eq(f(n), 2*f(n - 1) + 3*n**2), f(n)) == 2**n*C0 - 3*(n**2 + 4*n + 6)
-    assert rsolve(Eq(f(n), 2*f(n - 1) + n**2), f(n)).ec == 2**n*C0 - n**2 - 4*n - 6
-    assert rsolve(Eq(f(n), 2*f(n - 1) + n), f(n), {f(0): 1}).ec == 3*2**n - n - 2
+    assert rsolve(Eq(f(n), 2*f(n - 1) + n**2), f(n)).ex == 2**n*C0 - n**2 - 4*n - 6
+    assert rsolve(Eq(f(n), 2*f(n - 1) + n), f(n), {f(0): 1}).ex == 3*2**n - n - 2

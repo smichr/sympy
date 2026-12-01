@@ -224,7 +224,7 @@ def test_meijerint():
         Integral(sin(x**a)*sin(x**b), (x, 0, oo))
 
     # test better hyperexpand
-    assert integrate(exp(-x**2)*log(x), (x, 0, oo), meijerg=True).ec == \
+    assert integrate(exp(-x**2)*log(x), (x, 0, oo), meijerg=True).ex == \
         (sqrt(pi)*polygamma(0, S.Half)/4).expand()
 
     # Test hyperexpand bug.
