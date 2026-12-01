@@ -341,8 +341,10 @@ def roots_quartic(f):
             TH = Rational(1, 3)
 
             def _ans(y):
-                w = sqrt(e + 2*y)
-                arg1 = 3*e + 2*y
+                # Collect the terms before forming the radical.
+                y2 = (2*y).ex
+                w = sqrt(e + y2)
+                arg1 = 3*e + y2
                 arg2 = 2*f/w
                 ans = []
                 for s in [-1, 1]:

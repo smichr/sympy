@@ -321,6 +321,11 @@ def _TR56(rv, f, g, h, max, pow):
         # or only those expressible as powers of 2. Also, should it only
         # make the changes in powers that appear in sums -- making an isolated
         # change is not going to allow a simplification as far as I can tell.
+        # A replaced power can be part of a negated sum. Distribute its
+        # sign so the constant terms can cancel.
+        if (rv.is_Mul and rv.args[0] is S.NegativeOne and
+                len(rv.args) == 2 and rv.args[1].is_Add and rv.args[1].has(g)):
+            return rv.ex
         if not (rv.is_Pow and rv.base.func == f):
             return rv
         if not rv.exp.is_real:

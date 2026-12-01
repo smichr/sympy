@@ -508,18 +508,19 @@ def simplify(expr, ratio=1.7, measure=count_ops, rational=False, inverse=False, 
 
     ::
 
-        >>> from sympy import sqrt, simplify, count_ops, oo
-        >>> root = 1/(sqrt(2)+3)
+        >>> from sympy import besselj, S, simplify, count_ops, oo
+        >>> from sympy.abc import x
+        >>> expr = 2*besselj(S.Half, x)
 
-    Since ``simplify(root)`` would result in a slightly longer expression,
-    root is returned unchanged instead::
+    Since simplifying this expression to elementary functions would increase
+    its operation count, it is returned unchanged instead::
 
-       >>> simplify(root, ratio=1) == root
+       >>> simplify(expr, ratio=1) == expr
        True
 
     If ``ratio=oo``, simplify will be applied anyway::
 
-        >>> count_ops(simplify(root, ratio=oo)) > count_ops(root)
+        >>> count_ops(simplify(expr, ratio=oo)) > count_ops(expr)
         True
 
     Note that the shortest expression is not necessary the simplest, so
@@ -1565,7 +1566,9 @@ def nsimplify(expr: Basic | complex, constants: Iterable[Expr | float] = (),
                 raise ValueError
             if full:
                 newexpr = newexpr[0]
-            expr = sympify(newexpr)
+            # Keep the sum under the radical, rather than extracting a
+            # rational factor before its terms have been combined.
+            expr = sympify(newexpr, locals={"sqrt": lambda a: sqrt(a.ex)})
             if x and not expr:  # don't let x become 0
                 raise ValueError
             if expr.is_finite is False and xv not in [_mpmath_inf, _mpmath_ninf]:

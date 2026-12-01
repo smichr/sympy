@@ -378,6 +378,7 @@ def test_hypersimp():
 @slow
 def test_nsimplify():
     x = Symbol("x")
+    assert nsimplify(1/(exp(3*pi*I/5) + 1)) == S.Half - I*sqrt(sqrt(5)/10 + S.One/4)
     assert nsimplify(0) == 0
     assert nsimplify(-1) == -1
     assert nsimplify(1) == 1

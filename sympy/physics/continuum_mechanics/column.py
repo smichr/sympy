@@ -65,9 +65,9 @@ class Column:
     + 5*SingularityFunction(x, 10, 1) - 20*SingularityFunction(x, 12, 0)
     - 20*SingularityFunction(x, 16, 0) + 81*SingularityFunction(x, 20, 0)/2
     >>> c.extension()
-    0.0033*SingularityFunction(x, 0, 1) - 0.000166666666666667*SingularityFunction(x, 0, 2)
-    + 0.000166666666666667*SingularityFunction(x, 10, 2) - 0.00133333333333333*SingularityFunction(x, 12, 1)
-    - 0.00133333333333333*SingularityFunction(x, 16, 1) + 0.0027*SingularityFunction(x, 20, 1)
+    6.66666666666667e-5*(99*SingularityFunction(x, 0, 1)/2 - 5*SingularityFunction(x, 0, 2)/2 +
+    5*SingularityFunction(x, 10, 2)/2 - 20*SingularityFunction(x, 12, 1) - 20*SingularityFunction(x, 16, 1) +
+    81*SingularityFunction(x, 20, 1)/2)
     """
 
     def __init__(self, length, elastic_modulus, area, variable=Symbol('x'), base_char='C'):
@@ -703,10 +703,9 @@ class Column:
             >>> c.solve_for_reaction_loads()
             >>> c.plot_extension()
             Plot object containing:
-            [0]: cartesian line: 13*SingularityFunction(x, 0, 1)/168000
-            - SingularityFunction(x, 0, 2)/84000 + SingularityFunction(x, 5, 1)/21000
-            + SingularityFunction(x, 8, 1)/11200 + SingularityFunction(x, 10, 1)/42000
-            + SingularityFunction(x, 10, 2)/84000 for x over (0.0, 10.0)
+            [0]: cartesian line: (65*SingularityFunction(x, 0, 1)/4 - 5*SingularityFunction(x, 0, 2)/2 +
+            10*SingularityFunction(x, 5, 1) + 75*SingularityFunction(x, 8, 1)/4 + 5*SingularityFunction(x, 10, 1) +
+            5*SingularityFunction(x, 10, 2)/2)/210000 for x over (0.0, 10.0)
         """
         return plot(self.extension(), (self.variable, 0, self.length), title='Extension',
                 xlabel=r'$\mathrm{x}$', ylabel=r'$\mathrm{u(x)}$', line_color='b')

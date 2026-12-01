@@ -259,6 +259,8 @@ def test_factorial_moment():
     Y = Binomial('Y', 2, S.Half)
     Z = Hypergeometric('Z', 4, 2, 2)
     assert factorial_moment(X, 2) == 4
+    lamda = Symbol('lamda', positive=True)
+    assert factorial_moment(Poisson('X', lamda), 2) == lamda**2
     assert factorial_moment(Y, 2) == S.Half
     assert factorial_moment(Z, 2) == Rational(1, 3)
 
