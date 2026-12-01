@@ -867,7 +867,7 @@ class cos(TrigonometricFunction):
             nval = cos(pico2 * pi).rewrite(sqrt, **kwargs)
             x = (pico2 + 1) / 2
             sign_cos = -1 if int(x) % 2 else 1
-            return sign_cos * sqrt((1 + nval) / 2)
+            return sign_cos * sqrt(((1 + nval) / 2).ex)
 
         FC = fermat_coords(pi_coeff.q)
         if FC:

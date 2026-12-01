@@ -1649,7 +1649,7 @@ def test_sincos_rewrite_sqrt():
         sqrt(2)*sqrt(-8*sqrt(2)*sqrt(sqrt(17) + 17) - sqrt(2)*sqrt(-sqrt(17) +
         17) + sqrt(34)*sqrt(-sqrt(17) + 17) + 6*sqrt(17) + 34)/32 +
         Rational(15, 32))/32)/2)
-    assert e.rewrite(sqrt) == a
+    assert e.rewrite(sqrt).expand() == a.expand()
     assert e.n() == a.n()
     # coverage of fermatCoords: multiplicity > 1; the following could be
     # different but that portion of the code should be tested in some way

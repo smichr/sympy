@@ -2929,6 +2929,9 @@ def _tsolve(eq, sym, **flags):
                 inv = _vsolve(p - u, sym)
                 return [i.subs(u, s) for i in inv for s in sol]
 
+        # Expose additive exponents for expand_power_exp.
+        eq = eq.replace(lambda e: isinstance(e, exp),
+                        lambda e: exp(e.exp.ex))
         g = _filtered_gens(eq.as_poly(), sym)
         up_or_log = set()
         for gi in g:
