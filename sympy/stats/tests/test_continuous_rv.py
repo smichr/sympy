@@ -157,7 +157,7 @@ def test_cdf():
     X = Normal('x', 0, 1)
 
     d = cdf(X)
-    assert (P(X < 1) - d(1).rewrite(erfc)).ec == 0
+    assert (P(X < 1) - d(1).rewrite(erfc)).ex == 0
     assert d(0) == S.Half
 
     d = cdf(X, X > 0)  # given X>0
@@ -321,7 +321,7 @@ def test_moment_generating_function():
     assert mgf.diff(t).subs(t, 0) == expint(1, 0)
 
     mgf = moment_generating_function(QuadraticU('x', 1, 2))(t)
-    assert mgf.diff(t).subs(t, 1).ec == -12*e - 3*exp(2)
+    assert mgf.diff(t).subs(t, 1).ex == -12*e - 3*exp(2)
 
     mgf = moment_generating_function(RaisedCosine('x', 1, 1))(t)
     assert mgf.diff(t).subs(t, 1) == -2*e*pi**2*sinh(1)/\
@@ -331,16 +331,16 @@ def test_moment_generating_function():
     assert mgf.diff(t).subs(t, 0) == sqrt(2)*sqrt(pi)/2
 
     mgf = moment_generating_function(Triangular('x', 1, 3, 2))(t)
-    assert mgf.diff(t).subs(t, 1).ec == -e + exp(3)
+    assert mgf.diff(t).subs(t, 1).ex == -e + exp(3)
 
     mgf = moment_generating_function(Uniform('x', 0, 1))(t)
-    assert mgf.diff(t).subs(t, 1).ec == 1
+    assert mgf.diff(t).subs(t, 1).ex == 1
 
     mgf = moment_generating_function(UniformSum('x', 1))(t)
-    assert mgf.diff(t).subs(t, 1).ec == 1
+    assert mgf.diff(t).subs(t, 1).ex == 1
 
     mgf = moment_generating_function(WignerSemicircle('x', 1))(t)
-    assert mgf.diff(t).subs(t, 1).ec == -2*besseli(1, 1) + besseli(2, 1) +\
+    assert mgf.diff(t).subs(t, 1).ex == -2*besseli(1, 1) + besseli(2, 1) +\
         besseli(0, 1)
 
 
@@ -1566,14 +1566,14 @@ def test_prob_neq():
 
 def test_union():
     N = Normal('N', 3, 2)
-    assert simplify(P(N**2 - N > 2)).ec == \
+    assert simplify(P(N**2 - N > 2)).ex == \
         -erf(sqrt(2))/2 - erfc(sqrt(2)/4)/2 + Rational(3, 2)
-    assert simplify(P(N**2 - 4 > 0)).ec == \
+    assert simplify(P(N**2 - 4 > 0)).ex == \
         -erf(5*sqrt(2)/4)/2 - erfc(sqrt(2)/4)/2 + Rational(3, 2)
 
 def test_Or():
     N = Normal('N', 0, 1)
-    assert simplify(P(Or(N > 2, N < 1))).ec == \
+    assert simplify(P(Or(N > 2, N < 1))).ex == \
         -erf(sqrt(2))/2 - erfc(sqrt(2)/2)/2 + Rational(3, 2)
     assert P(Or(N < 0, N < 1)) == P(N < 1)
     assert P(Or(N > 0, N < 0)) == 1

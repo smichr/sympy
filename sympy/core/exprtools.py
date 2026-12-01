@@ -309,7 +309,7 @@ def _monotonic_sign(self):
                 # Without coefficient distribution, subtraction may hide a
                 # constant numerator, e.g. x - (x + 1). Normalize only
                 # the numerator needed for sign determination.
-                n = n.ec
+                n = n.ex
             den = None
             if n.is_number:
                 den = _monotonic_sign(d)

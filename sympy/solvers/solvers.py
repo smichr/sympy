@@ -991,7 +991,7 @@ def solve(f, *symbols, **flags):
         rewritten = f[i].replace(lambda w: isinstance(w, HyperbolicFunction) and \
             w.has_free(*symbols), lambda w: w.rewrite(exp))
         if rewritten != f[i]:
-            f[i] = rewritten.ec
+            f[i] = rewritten.ex
 
         # if we have a Matrix, we need to iterate over its elements again
         if f[i].is_Matrix:

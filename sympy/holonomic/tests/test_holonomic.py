@@ -581,7 +581,7 @@ def test_to_hyper():
     assert p == q
     p = hyperexpand(HolonomicFunction(2*x*Dx + Dx**2, x, 0, [1, -2/sqrt(pi)]).to_hyper())
     q = erfc(x)
-    assert p.rewrite(erfc).ec == q
+    assert p.rewrite(erfc).ex == q
     p =  hyperexpand(HolonomicFunction((x**2 - 1) + x*Dx + x**2*Dx**2,
         x, 0, [0, S.Half]).to_hyper())
     q = besselj(1, x)
@@ -608,7 +608,7 @@ def test_to_expr():
     assert p == q
     p = expr_to_holonomic(sin(x)**2/x).integrate((x, 0, x)).to_expr()
     q = (sin(x)**2/x).integrate((x, 0, x))
-    assert p.ex == q.ec
+    assert p.ex == q.ex
     C_0, C_1, C_2, C_3 = symbols('C_0, C_1, C_2, C_3')
     p = expr_to_holonomic(log(1+x**2)).to_expr()
     q = C_2*log(x**2 + 1)
@@ -675,8 +675,8 @@ def test_integrate():
     assert p.integrate((x, 0, 2)) == Si(2)
     p = expr_to_holonomic(sin(x)**2/x)
     q = p.to_expr()
-    assert p.integrate(x).to_expr().ex == q.integrate((x, 0, x)).ec
-    assert p.integrate((x, 0, 1)).ex == q.integrate((x, 0, 1)).ec
+    assert p.integrate(x).to_expr().ex == q.integrate((x, 0, x)).ex
+    assert p.integrate((x, 0, 1)).ex == q.integrate((x, 0, 1)).ex
     assert expr_to_holonomic(1/x, x0=1).integrate(x).to_expr() == log(x)
     p = expr_to_holonomic((x + 1)**3*exp(-x), x0=-1).integrate(x).to_expr()
     q = (-x**3 - 6*x**2 - 15*x + 6*exp(x + 1) - 16)*exp(-x)

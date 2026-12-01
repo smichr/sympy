@@ -652,7 +652,7 @@ class Heaviside(DefinedFunction):
             return SingularityFunction(0, 0, 0)
         free = self.free_symbols
         if len(free) != 1:
-            args = args.ec
+            args = args.ex
             free = args.free_symbols | H0.free_symbols
         if len(free) == 1:
             x = (free.pop())

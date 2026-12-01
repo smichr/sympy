@@ -452,7 +452,7 @@ def test_euler_maclaurin():
     def check_exact(f, a, b, m, n):
         A = Sum(f, (k, a, b))
         s, e = A.euler_maclaurin(m, n)
-        assert (e == 0) and (s.expand() == A.doit().ec)
+        assert (e == 0) and (s.expand() == A.doit().ex)
     check_exact(k**4, a, b, 0, 2)
     check_exact(k**4 + 2*k, a, b, 1, 2)
     check_exact(k**4 + k**2, a, b, 1, 5)

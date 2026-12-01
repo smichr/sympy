@@ -974,10 +974,10 @@ def test_asin_leading_term():
     assert asin(I*x + 2).as_leading_term(x, cdir=1) == pi - asin(2)
     assert asin(-I*x + 2).as_leading_term(x, cdir=1) == asin(2)
     assert asin(I*x - 2).as_leading_term(x, cdir=1) == -asin(2)
-    assert asin(-I*x - 2).as_leading_term(x, cdir=1).ec == -pi + asin(2)
+    assert asin(-I*x - 2).as_leading_term(x, cdir=1).ex == -pi + asin(2)
     # Tests concerning im(ndir) == 0
-    assert asin(-I*x**2 + x - 2).as_leading_term(x, cdir=1).ec == -pi/2 + I*log(2 - sqrt(3))
-    assert asin(-I*x**2 + x - 2).as_leading_term(x, cdir=-1).ec == -pi/2 + I*log(2 - sqrt(3))
+    assert asin(-I*x**2 + x - 2).as_leading_term(x, cdir=1).ex == -pi/2 + I*log(2 - sqrt(3))
+    assert asin(-I*x**2 + x - 2).as_leading_term(x, cdir=-1).ex == -pi/2 + I*log(2 - sqrt(3))
 
 
 def test_asin_rewrite():
@@ -1172,8 +1172,8 @@ def test_atan_leading_term():
     assert atan(x - 2*I).as_leading_term(x, cdir=1) == pi - I*atanh(2)
     assert atan(x - 2*I).as_leading_term(x, cdir=-1) == -I*atanh(2)
     # Tests concerning re(ndir) == 0
-    assert atan(2*I - I*x - x**2).as_leading_term(x, cdir=1).ec == -pi/2 + I*log(3)/2
-    assert atan(2*I - I*x - x**2).as_leading_term(x, cdir=-1).ec == -pi/2 + I*log(3)/2
+    assert atan(2*I - I*x - x**2).as_leading_term(x, cdir=1).ex == -pi/2 + I*log(3)/2
+    assert atan(2*I - I*x - x**2).as_leading_term(x, cdir=-1).ex == -pi/2 + I*log(3)/2
 
 
 def test_atan2():
@@ -1217,7 +1217,7 @@ def test_atan2():
     assert ex.subs({x:2, y:3}).rewrite(arg) == 0
     assert ex.subs({x:2, y:3*I}).rewrite(arg) == -pi - I*log(sqrt(5)*I/5)
     assert ex.subs({x:2*I, y:3}).rewrite(arg) == -pi/2 - I*log(sqrt(5)*I)
-    assert ex.subs({x:2*I, y:3*I}).rewrite(arg).ec == -pi + atan(Rational(2, 3)) + atan(Rational(3, 2))
+    assert ex.subs({x:2*I, y:3*I}).rewrite(arg).ex == -pi + atan(Rational(2, 3)) + atan(Rational(3, 2))
     i = symbols('i', imaginary=True)
     r = symbols('r', real=True)
     e = atan2(i, r)
@@ -1991,12 +1991,12 @@ def test_acsc_leading_term():
     assert acsc(x).as_leading_term(x, cdir=1) == I*log(x) + pi/2 - I*log(2)
     assert acsc(x).as_leading_term(x, cdir=-1) == -I*log(x) - 3*pi/2 + I*log(2)
     assert acsc(I*x + 1/2).as_leading_term(x, cdir=1) == acsc(1/2)
-    assert acsc(-I*x + 1/2).as_leading_term(x, cdir=1).ec == pi - acsc(1/2)
+    assert acsc(-I*x + 1/2).as_leading_term(x, cdir=1).ex == pi - acsc(1/2)
     assert acsc(I*x - 1/2).as_leading_term(x, cdir=1) == -pi - acsc(-1/2)
-    assert acsc(-I*x - 1/2).as_leading_term(x, cdir=1).ec == -acsc(1/2)
+    assert acsc(-I*x - 1/2).as_leading_term(x, cdir=1).ex == -acsc(1/2)
     # Tests concerning im(ndir) == 0
-    assert acsc(-I*x**2 + x - S(1)/2).as_leading_term(x, cdir=1).ec == -pi/2 + I*log(sqrt(3) + 2)
-    assert acsc(-I*x**2 + x - S(1)/2).as_leading_term(x, cdir=-1).ec == -pi/2 + I*log(sqrt(3) + 2)
+    assert acsc(-I*x**2 + x - S(1)/2).as_leading_term(x, cdir=1).ex == -pi/2 + I*log(sqrt(3) + 2)
+    assert acsc(-I*x**2 + x - S(1)/2).as_leading_term(x, cdir=-1).ex == -pi/2 + I*log(sqrt(3) + 2)
 
 
 def test_acsc_series():

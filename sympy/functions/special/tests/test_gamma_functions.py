@@ -566,12 +566,12 @@ def test_loggamma():
 
     L = loggamma(Rational(19, 4) - 7)
     E = -log(9) - log(5) + loggamma(Rational(3, 4)) + 3*log(4) - 3*I*pi
-    assert expand_func(L).doit().ec == E
+    assert expand_func(L).doit().ex == E
     assert L.n() == E.n()
 
     L = loggamma(Rational(23, 7) - 6)
     E = -log(19) - log(12) - log(5) + loggamma(Rational(2, 7)) + 3*log(7) - 3*I*pi
-    assert expand_func(L).doit().ec == E
+    assert expand_func(L).doit().ex == E
     assert L.n() == E.n()
 
     assert loggamma(x).diff(x) == polygamma(0, x)

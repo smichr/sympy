@@ -327,9 +327,9 @@ def test_inverse_mellin_transform():
         (x**2 + 1)*Heaviside(1 - x)/(4*x)
 
     # test passing "None"
-    assert IMT(1/(s**2 - 1), s, x, (-1, None)).ec == \
+    assert IMT(1/(s**2 - 1), s, x, (-1, None)).ex == \
         -x*Heaviside(-x + 1)/2 - Heaviside(x - 1)/(2*x)
-    assert IMT(1/(s**2 - 1), s, x, (None, 1)).ec == \
+    assert IMT(1/(s**2 - 1), s, x, (None, 1)).ex == \
         -x*Heaviside(-x + 1)/2 - Heaviside(x - 1)/(2*x)
 
     # test expansion of sums

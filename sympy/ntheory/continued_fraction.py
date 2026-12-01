@@ -298,10 +298,10 @@ def continued_fraction_iterator(x):
         if not x:
             break
         p, q = x.as_numer_denom()
-        p = p.ec
+        p = p.ex
         if not p:
             break
-        x = q.ec/p
+        x = q.ex/p
 
 
 def continued_fraction_convergents(cf):

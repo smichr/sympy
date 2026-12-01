@@ -54,7 +54,7 @@ def test_issue_5223():
     e = cos(x).series(x, 1, n=None, dir='-')
     assert [next(e) for i in range(2)] == [cos(1), (1 - x)*sin(1)]
     # the following test is exact so no need for x -> x - 1 replacement
-    assert abs(x).series(x, 1, dir='-').ec == x
+    assert abs(x).series(x, 1, dir='-').ex == x
     assert exp(x).series(x, 1, dir='-', n=3).removeO() == \
         E - E*(-x + 1) + E*(-x + 1)**2/2
 
