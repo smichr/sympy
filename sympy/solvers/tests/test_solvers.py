@@ -1376,9 +1376,8 @@ def test_unrad1():
         [(-11/(9*(47/54 + sqrt(93)/6)**(1/3)) + 1/3 + (47/54 +
         sqrt(93)/6)**(1/3))**3]''')
     u = (sqrt(6913)/16 - S(1)/16)**Rational(1, 3)
-    v = u - 3/u + S(85)/16
-    w = sqrt(2*v - S(51)/8)
-    z = sqrt(121/(4*w) - 2*v + S(153)/8)
+    w = sqrt(2*u - 6/u + S(17)/4)
+    z = sqrt(121/(4*w) - 2*u + 6/u + S(17)/2)
     eq = sqrt(sqrt(x + 1)) + x**Rational(1, 3) - 2
     sol = ((w - z)/2 + S(9)/4)**3
     assert solve(eq) == [sol]
