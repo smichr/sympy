@@ -608,7 +608,7 @@ def test_implicit_kinematics():
     # NOTE : The diagonal is not zero because we introduce a generalized speed
     # X = vel_con = 0.
     qdot_candidate = Matrix([qdots_sol[qdi] for qdi in q_att_vec.diff()])
-    qdot_candidate = qdot_candidate.subs(2*config_cons[0] + 1, 1)
+    qdot_candidate = qdot_candidate.subs((2*config_cons[0] + 1).ex, 1)
 
     quat_dot_textbook = Matrix([
         [2*X, -P, -Q, -R],
