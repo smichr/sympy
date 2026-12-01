@@ -1278,9 +1278,9 @@ def test_unrad1():
     assert check(unrad(eq),
         ((5*x - 4)*(3125*x**3 + 37100*x**2 + 100800*x - 82944), []))
     ans = S('''
-        [4/5, -1484/375 + 172564/(140625*(114*sqrt(12657)/78125 +
+        [4/5, 4*(43141/(140625*(114*sqrt(12657)/78125 +
         12459439/52734375)**(1/3)) +
-        4*(114*sqrt(12657)/78125 + 12459439/52734375)**(1/3)]''')
+        (114*sqrt(12657)/78125 + 12459439/52734375)**(1/3) - 371/375)]''')
     assert solve(eq) == ans
     # duplicate radical handling
     assert check(unrad(sqrt(x + root(x + 1, 3)) - root(x + 1, 3) - 2),
@@ -1328,12 +1328,11 @@ def test_unrad1():
 
     # watch out for when the cov doesn't involve the symbol of interest
     eq = S('-x + (7*y/8 - (27*x/2 + 27*sqrt(x**2)/2)**(1/3)/3)**3 - 1')
+    shift = 4*2**Rational(2, 3)*(x + sqrt(x**2))**Rational(1, 3)/7
+    rad = (512*x/343 + S(512)/343)**Rational(1, 3)
     assert solve(eq, y) == [
-        2**(S(2)/3)*(27*x + 27*sqrt(x**2))**(S(1)/3)*S(4)/21 + (512*x/343 +
-        S(512)/343)**(S(1)/3)*(-S(1)/2 - sqrt(3)*I/2), 2**(S(2)/3)*(27*x +
-        27*sqrt(x**2))**(S(1)/3)*S(4)/21 + (512*x/343 +
-        S(512)/343)**(S(1)/3)*(-S(1)/2 + sqrt(3)*I/2), 2**(S(2)/3)*(27*x +
-        27*sqrt(x**2))**(S(1)/3)*S(4)/21 + (512*x/343 + S(512)/343)**(S(1)/3)]
+        shift + rad*(-S.Half - sqrt(3)*I/2),
+        shift + rad*(-S.Half + sqrt(3)*I/2), shift + rad]
 
     eq = root(x + 1, 3) - (root(x, 3) + root(x, 5))
     assert check(unrad(eq),
@@ -1376,26 +1375,28 @@ def test_unrad1():
     assert solve(sqrt(x + 1) + root(x, 3) - 2) == S('''
         [(-11/(9*(47/54 + sqrt(93)/6)**(1/3)) + 1/3 + (47/54 +
         sqrt(93)/6)**(1/3))**3]''')
-    assert solve(sqrt(sqrt(x + 1)) + x**Rational(1, 3) - 2) == S('''
-        [(-sqrt(-2*(-1/16 + sqrt(6913)/16)**(1/3) + 6/(-1/16 +
-        sqrt(6913)/16)**(1/3) + 17/2 + 121/(4*sqrt(-6/(-1/16 +
-        sqrt(6913)/16)**(1/3) + 2*(-1/16 + sqrt(6913)/16)**(1/3) + 17/4)))/2 +
-        sqrt(-6/(-1/16 + sqrt(6913)/16)**(1/3) + 2*(-1/16 +
-        sqrt(6913)/16)**(1/3) + 17/4)/2 + 9/4)**3]''')
-    assert solve(sqrt(x) + root(sqrt(x) + 1, 3) - 2) == S('''
-        [(-(81/2 + 3*sqrt(741)/2)**(1/3)/3 + (81/2 + 3*sqrt(741)/2)**(-1/3) +
-        2)**2]''')
+    u = (sqrt(6913)/16 - S(1)/16)**Rational(1, 3)
+    v = u - 3/u + S(85)/16
+    w = sqrt(2*v - S(51)/8)
+    z = sqrt(121/(4*w) - 2*v + S(153)/8)
+    eq = sqrt(sqrt(x + 1)) + x**Rational(1, 3) - 2
+    sol = ((w - z)/2 + S(9)/4)**3
+    assert solve(eq) == [sol]
+    unchecked = solve(eq, check=False)
+    assert len(unchecked) == 4 and sol in unchecked
+    u = (S(81)/2 + 3*sqrt(741)/2)**Rational(1, 3)
+    assert solve(sqrt(x) + root(sqrt(x) + 1, 3) - 2) == [
+        (3/u - u + 6)**2/9]
     eq = S('''
         -x + (1/2 - sqrt(3)*I/2)*(3*x**3/2 - x*(3*x**2 - 34)/2 + sqrt((-3*x**3
         + x*(3*x**2 - 34) + 90)**2/4 - 39304/27) - 45)**(1/3) + 34/(3*(1/2 -
         sqrt(3)*I/2)*(3*x**3/2 - x*(3*x**2 - 34)/2 + sqrt((-3*x**3 + x*(3*x**2
         - 34) + 90)**2/4 - 39304/27) - 45)**(1/3))''')
     assert check(unrad(eq),
-        (s*-(-s**6 + sqrt(3)*s**6*I - 153*2**Rational(2, 3)*3**Rational(1, 3)*s**4 +
-        51*12**Rational(1, 3)*s**4 - 102*2**Rational(2, 3)*3**Rational(5, 6)*s**4*I - 1620*s**3 +
-        1620*sqrt(3)*s**3*I + 13872*18**Rational(1, 3)*s**2 - 471648 +
-        471648*sqrt(3)*I), [s, s**3 - 306*x - sqrt(3)*sqrt(31212*x**2 -
-        165240*x + 61484) + 810]))
+        (s*(2**Rational(1, 3)*(1 - sqrt(3)*I)*(s**6 + 810*s**3 + 117912) +
+        102*(6**Rational(1, 3) + 2**Rational(1, 3)*3**Rational(5, 6)*I)*s**4 -
+        6936*18**Rational(1, 3)*s**2), [s, s**3 - 153*x -
+        sqrt(3)*sqrt(7803*x**2 - 41310*x + 15371) + 405]))
 
     assert solve(eq) == [] # not other code errors
     eq = root(x, 3) - root(y, 3) + root(x, 5)
@@ -1465,6 +1466,8 @@ def test_checksol():
     assert checksol(y, x, 2) is False
     assert checksol(x+1e-10, x, 0, numerical=True) is True
     assert checksol(x+1e-10, x, 0, numerical=False) is False
+    assert checksol(exp(x), x, -100) is False
+    assert checksol(x + sqrt(10**200 + 1) - 10**100, x, 0) is False
     assert checksol(exp(92*x), {x: log(sqrt(2)/2)}) is False
     assert checksol(exp(92*x), {x: log(sqrt(2)/2) + I*pi}) is False
     assert checksol(1/x**5, x, 1000) is False

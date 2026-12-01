@@ -160,6 +160,7 @@ def roots_cubic(f, trig=False):
 
     u1 = None
     if p is S.Zero:
+        q = q.ex
         if q is S.Zero:
             return [-aon3]*3
         u1 = -root(q, 3) if q.is_positive else root(-q, 3)
