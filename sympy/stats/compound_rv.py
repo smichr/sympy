@@ -83,7 +83,8 @@ class CompoundPSpace(PSpace):
             pdf = factor_terms(pdf)
             if pdf.is_Mul:
                 # Preserve a factored exponent for the subsequent integration.
-                pdf = Mul(*(exp(factor(a.exp)) if isinstance(a, exp) else a
+                pdf = Mul(*(exp(factor(a.exp, x))
+                            if isinstance(a, exp) and a.exp.is_polynomial(x) else a
                             for a in Mul.make_args(powsimp(pdf))))
         func = Lambda(x, pdf)
         new_pspace = self._transform_pspace(self.symbol, parent_dist, func)
