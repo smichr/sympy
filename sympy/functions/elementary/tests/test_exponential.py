@@ -13,7 +13,7 @@ from sympy.core.symbol import (Symbol, symbols)
 from sympy.functions.combinatorial.factorials import factorial
 from sympy.functions.elementary.complexes import (adjoint, conjugate, re, sign, transpose)
 from sympy.functions.elementary.exponential import (
-    LambertW, _linear_slope, exp, exp_polar, log,
+    LambertW, exp, exp_polar, log,
     match_real_imag)
 from sympy.functions.elementary.hyperbolic import (cosh, sinh, tanh)
 from sympy.functions.elementary.miscellaneous import sqrt
@@ -238,25 +238,6 @@ def test_exp_fdiff():
     assert exp(a*x + b).diff((x, n)) == a**n*exp(a*x + b)
     assert exp(2*x + 3).diff((x, 5)) == 2**5*exp(2*x + 3)
 
-def test_exp_linear_slope():
-    a, b = symbols('a b')
-
-    assert _linear_slope(x, x) == 1
-    assert _linear_slope(b, x) == 0
-    assert _linear_slope(a*x + b, x) == a
-    assert _linear_slope(a*(x + b), x) == a
-    assert _linear_slope(a*(b*(x + 1) + x), x) == a*(b + 1)
-    assert _linear_slope(a*x, x) == a
-    assert _linear_slope(Sum(b*x, (x, 0, 1)), x) == 0
-    assert _linear_slope(x**2, x) is None
-    assert _linear_slope(x*(x + a), x) is None
-    assert _linear_slope((x + 1)*(x + 2), x) is None
-    assert _linear_slope(x + sin(x), x) is None
-    assert _linear_slope(Subs(x**2, x, 2*x), x) is None
-    assert _linear_slope(x + Subs(x**2, x, 2*x), x) is None
-    assert _linear_slope(x*Subs(x**2, x, 2*x), x) is None
-
-
 def test_exp_derivative_n_times_affine():
     a, b = symbols('a b')
     n = Symbol('n', integer=True, nonnegative=True)
@@ -278,6 +259,8 @@ def test_exp_derivative_n_times_affine():
     assert exp(a*(x + b)).diff((x, n)) == a**n*exp(a*(x + b))
     assert exp(a*(b*(x + 1) + x)).diff((x, n)) == (
         (a*(b + 1))**n*exp(a*(b*(x + 1) + x)))
+    bound = Sum(b*x, (x, 0, 1))
+    assert exp(a*x + bound).diff((x, n)) == a**n*exp(a*x + bound)
 
     assert exp(a*x + b).diff((x, 0)) == exp(a*x + b)
 
@@ -365,9 +348,9 @@ def test_exp_derivative_n_times_fallback():
     for order in [Symbol('k'), Symbol('k', integer=True), S.Half]:
         assert exp(x).diff((x, order)) == Derivative(exp(x), (x, order))
 
-    assert exp(x**2).diff((x, n)) == Derivative(exp(x**2), (x, n))
-    assert exp(x*(x + a)).diff((x, n)) == (
-        Derivative(exp(x*(x + a)), (x, n)))
+    for arg in [x**2, x*(x + a), (x + 1)*(x + 2), x + sin(x)]:
+        expr = exp(arg)
+        assert expr.diff((x, n)) == Derivative(expr, (x, n))
 
     z = Symbol('z', integer=True, nonnegative=True)
     for expr, var in [(exp(z*x), x), (exp(a*x + z**2), x),

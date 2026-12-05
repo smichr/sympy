@@ -5,6 +5,7 @@ from sympy.core.add import Add
 from sympy.core.cache import cacheit
 from sympy.core.function import (DefinedFunction, ArgumentIndexError, expand_log,
     expand_mul, FunctionClass, PoleError, expand_multinomial, expand_complex)
+from sympy.core.exprtools import linear_coeffs, NonlinearError
 from sympy.core.logic import fuzzy_and, fuzzy_not, fuzzy_or
 from sympy.core.mul import Mul
 from sympy.core.numbers import Float, Integer, Rational, pi, I
@@ -216,24 +217,6 @@ class exp_polar(ExpBase):
         if self.args[0] == 0:
             return self, S.One
         return ExpBase.as_base_exp(self)
-
-
-def _linear_slope(expr, s):
-    if expr == s:
-        return S.One
-    if not expr.has_free(s):
-        return S.Zero
-    if expr.is_Add:
-        coeffs = [_linear_slope(a, s) for a in expr.args]
-        if all(c is not None for c in coeffs):
-            return Add(*coeffs)
-    elif expr.is_Mul:
-        independent, dependent = expr.as_independent(s, as_Add=False)
-        if not dependent.is_Mul:
-            coefficient = _linear_slope(dependent, s)
-            if coefficient is not None:
-                return independent*coefficient
-    return None
 
 
 def _exp_monomial_derivative(expr, coefficient, s, exponent, n):
@@ -610,7 +593,10 @@ class exp(ExpBase, metaclass=ExpMeta):
                 and not arg.has(S.NaN, S.Infinity, S.NegativeInfinity,
                                 S.ComplexInfinity)
                 and not any(v.is_infinite for v in free)):
-            slope = _linear_slope(arg, s)
+            try:
+                slope = linear_coeffs(arg, s)[0]
+            except NonlinearError:
+                slope = None
             if slope is not None:
                 if not slope.is_zero and self.func(arg) == self:
                     return self*slope**n
