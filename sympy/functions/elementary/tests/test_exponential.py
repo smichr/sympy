@@ -328,6 +328,41 @@ def test_exp_derivative_n_times_monomial_constant():
         E*factorial(100)/factorial(50))
 
 
+def test_exp_derivative_n_times_polynomial():
+    a, b = symbols('a b')
+    for arg in [
+        x**2 + x + 1,
+        a*(x**2 + x + b),
+        x**5 - 2*x**3 + 3*x,
+        a*x**3 + b*x**2 + x,
+        (a + b)**2*x**2 + sin(a)*x,
+        x**2/3 + I*x,
+        1/x + 2/x**3 + 3,
+        a/x + b/x**2,
+    ]:
+        expr = exp(arg)
+        result = expr
+        for n in range(1, 6):
+            result = result.diff(x)
+            assert expand(expr.diff(x, n) - result) == 0
+
+    bound = Sum(a*x, (x, 0, 1))
+    expr = exp(x**2*bound + b*x)
+    assert expand(expr.diff(x, 4).doit() -
+                  expr.diff(x).diff(x).diff(x).diff(x).doit()) == 0
+
+    expr = exp(x**2 + x)
+    assert expr.diff(x, 3, simplify=False) == (8*x**3 + 12*x**2 + 18*x + 7)*expr
+    assert exp(x**2 + x).diff(x, 50).subs(x, 0) == sum(
+        factorial(50)/(factorial(k)*factorial(50 - 2*k))
+        for k in range(26))
+
+    # Polynomial conversion must not expand the constant coefficients.
+    c = (a + b)**100000
+    expr = exp(c*x**2 + x)
+    assert expr.diff(x, 2, simplify=False) == expr*(4*c**2*x**2 + 4*c*x + 2*c + 1)
+
+
 @_both_exp_pow
 def test_exp_derivative_n_times_pow_compat():
     a, b = symbols('a b')
@@ -392,7 +427,7 @@ def test_exp_derivative_n_times_fallback():
     expr = exp(2*I*pi*k**2, evaluate=False)
     assert expr.diff(k, 2, simplify=False) == expr.diff(k).diff(k)
 
-    for arg in [tan(x), x**2 + x, sin(x), exp(x), sqrt(x),
+    for arg in [tan(x), x + 1/x, sin(x), exp(x), sqrt(x),
                 Float('0.3')*x**3]:
         expr = exp(arg)
         assert expr.diff(x, 3, simplify=False) == expr.diff(x).diff(x).diff(x)

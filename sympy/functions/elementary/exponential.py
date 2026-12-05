@@ -230,6 +230,87 @@ def _exp_monomial_derivative(expr, coefficient, s, exponent, n):
                  for k, q_current in enumerate(q) if q_current])
 
 
+def _exp_poly_multiplier(p, du, n):
+    """Return the multiplier for the n-th derivative of exp(p(u)), du = u'."""
+    dp = p.diff(0)
+    r = p.ring.one
+    for _ in range(n):
+        r = du*(r.diff(0) + dp*r)
+    return r
+
+
+def _exp_derivative(expr, arg, s, n):
+    """Differentiate an exponential with exponent arg, or return None."""
+    if not (n.is_integer and n.is_nonnegative
+            and s.is_Symbol and expr.is_commutative):
+        return
+    free = arg.free_symbols
+    if (not free.isdisjoint(n.free_symbols)
+            or arg.has(S.NaN, S.Infinity, S.NegativeInfinity,
+                       S.ComplexInfinity)
+            or any(v.is_infinite for v in free)):
+        return
+
+    try:
+        slope = linear_coeffs(arg, s)[0]
+    except NonlinearError:
+        pass
+    else:
+        if not slope.is_zero:
+            return expr*slope**n
+        return
+
+    if not n.is_Integer or arg.has(Float):
+        return
+
+    _, dependent = arg.as_independent(s, as_Add=True)
+    scale = S.One
+    if dependent.is_Mul:
+        scale, dependent = dependent.as_independent(s, as_Add=False)
+        if dependent.is_Add:
+            _, dependent = dependent.as_independent(s, as_Add=True)
+    coefficients = {}
+    for term in Add.make_args(dependent):
+        coefficient, monomial = term.as_independent(s, as_Add=False)
+        base, exponent = monomial.as_base_exp()
+        if base != s or not exponent.is_Integer:
+            return
+        k = int(exponent)
+        coefficients[k] = coefficients.get(k, S.Zero) + scale*coefficient
+
+    if len(coefficients) == 1:
+        k, coefficient = next(iter(coefficients.items()))
+        return _exp_monomial_derivative(expr, coefficient, s, k, int(n))
+
+    if all(k > 0 for k in coefficients):
+        gen = s
+    elif all(k < 0 for k in coefficients):
+        gen = 1/s
+    else:
+        return
+
+    from sympy.polys.constructor import construct_domain
+    from sympy.polys.rings import ring
+
+    # Treat independent coefficient expressions as parameters to avoid
+    # expanding them when converting to a polynomial domain.
+    params = {}
+    terms = {}
+    for k, coefficient in coefficients.items():
+        number, factor = coefficient.as_coeff_Mul(rational=True)
+        if factor is not S.One:
+            if factor not in params:
+                params[factor] = Dummy()
+            number *= params[factor]
+        terms[abs(k),] = number
+    domain, terms = construct_domain(terms)
+    R, u = ring(gen, domain)
+    p = R.from_dict(terms)
+    du = R.one if gen == s else -u**2
+    multiplier = _exp_poly_multiplier(p, du, int(n)).as_expr()
+    return expr*multiplier.xreplace({v: k for k, v in params.items()})
+
+
 class ExpMeta(FunctionClass):
     def __instancecheck__(cls, instance):
         if exp in instance.__class__.__mro__:
@@ -586,28 +667,10 @@ class exp(ExpBase, metaclass=ExpMeta):
             return self
         if n is S.One:
             return self._eval_derivative(s)
-        free = arg.free_symbols
-        if (n.is_integer and n.is_nonnegative
-                and s.is_Symbol and self.is_commutative
-                and free.isdisjoint(n.free_symbols)
-                and not arg.has(S.NaN, S.Infinity, S.NegativeInfinity,
-                                S.ComplexInfinity)
-                and not any(v.is_infinite for v in free)):
-            try:
-                slope = linear_coeffs(arg, s)[0]
-            except NonlinearError:
-                slope = None
-            if slope is not None:
-                if not slope.is_zero and self.func(arg) == self:
-                    return self*slope**n
-            elif n.is_Integer and not arg.has(Float):
-                _, dependent = arg.as_independent(s, as_Add=True)
-                coefficient, monomial = dependent.as_independent(s, as_Add=False)
-                base, exponent_of_s = monomial.as_base_exp()
-                if (base == s and exponent_of_s.is_Integer
-                        and self.func(arg) == self):
-                    return _exp_monomial_derivative(
-                        self, coefficient, s, int(exponent_of_s), int(n))
+        if self.func(arg) == self:
+            result = _exp_derivative(self, arg, s, n)
+            if result is not None:
+                return result
         return super()._eval_derivative_n_times(s, n)
 
     def _eval_rewrite_as_sin(self, arg, **kwargs):
