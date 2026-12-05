@@ -16,6 +16,7 @@ from sympy.polys.polyutils import (
     _nsort,
     _sort_gens,
     _unify_gens,
+    _univariate_power_dict,
     _analyze_gens,
     _sort_factors,
     _parallel_dict_from_expr,
@@ -60,6 +61,24 @@ def test__nsort():
     # issue 12560
     a = cos(1)**2 + sin(1)**2 - 1
     assert _nsort([a]) == [a]
+
+
+def test_univariate_power_dict():
+    assert _univariate_power_dict(x + 1/x, x) == (x, {1: 1, -1: 1})
+    assert _univariate_power_dict(sqrt(x) + 1/x, x) == (
+        x, {S.Half: 1, -1: 1})
+    assert _univariate_power_dict(4**x + 2**x, x) == (
+        2**x, {2: 1, 1: 1})
+    assert _univariate_power_dict(8**x + 4**x, x) == (
+        2**x, {3: 1, 2: 1})
+    assert _univariate_power_dict((S.One/4)**x + 2**x, x) == (
+        2**x, {-2: 1, 1: 1})
+    assert _univariate_power_dict(y*(x + 1/x + z), x) == (
+        x, {1: y, -1: y, 0: y*z})
+    assert _univariate_power_dict(2**x + 3**x, x) is None
+    assert _univariate_power_dict(2**x + sqrt(4**x), x) is None
+    assert _univariate_power_dict(sin(x), x, cos(x)) is None
+    assert _univariate_power_dict(y, x, x) == (x, {0: y})
 
 
 def test__sort_gens():

@@ -232,10 +232,11 @@ def _exp_monomial_derivative(expr, coefficient, s, exponent, n):
 
 def _exp_poly_multiplier(p, du, n):
     """Return the multiplier for the n-th derivative of exp(p(u)), du = u'."""
-    dp = p.diff(0)
+    u = p.ring.gens[0]
+    dp = p.diff(u)
     r = p.ring.one
     for _ in range(n):
-        r = du*(r.diff(0) + dp*r)
+        r = du*(r.diff(u) + dp*r)
     return r
 
 
@@ -263,51 +264,67 @@ def _exp_derivative(expr, arg, s, n):
     if not n.is_Integer or arg.has(Float):
         return
 
-    _, dependent = arg.as_independent(s, as_Add=True)
-    scale = S.One
-    if dependent.is_Mul:
-        scale, dependent = dependent.as_independent(s, as_Add=False)
-        if dependent.is_Add:
-            _, dependent = dependent.as_independent(s, as_Add=True)
-    coefficients = {}
-    for term in Add.make_args(dependent):
-        coefficient, monomial = term.as_independent(s, as_Add=False)
-        base, exponent = monomial.as_base_exp()
-        if base != s or not exponent.is_Integer:
-            return
-        k = int(exponent)
-        coefficients[k] = coefficients.get(k, S.Zero) + scale*coefficient
+    from sympy.polys.polyutils import _univariate_power_dict
 
-    if len(coefficients) == 1:
-        k, coefficient = next(iter(coefficients.items()))
-        return _exp_monomial_derivative(expr, coefficient, s, k, int(n))
-
-    if all(k > 0 for k in coefficients):
-        gen = s
-    elif all(k < 0 for k in coefficients):
-        gen = 1/s
-    else:
+    data = _univariate_power_dict(arg, s)
+    if data is None:
         return
+    gen, coefficients = data
+    coefficients.pop(0, None)
+    if gen == s and len(coefficients) == 1:
+        k, coefficient = next(iter(coefficients.items()))
+        if k.is_Integer:
+            return _exp_monomial_derivative(expr, coefficient, s, int(k), int(n))
 
+    if gen == s and all(k.is_Integer and k < 0 for k in coefficients):
+        gen = 1/s
+        coefficients = {-k: c for k, c in coefficients.items()}
+        dcoefficients = {S(2): S.NegativeOne}
+    else:
+        derivative = gen.diff(s)
+        if derivative.has(S.NaN, S.Infinity, S.NegativeInfinity,
+                          S.ComplexInfinity, Float):
+            return
+        data = _univariate_power_dict(derivative, s, gen)
+        if data is None:
+            return
+        _, dcoefficients = data
+
+    return _exp_poly_derivative(expr, gen, coefficients, dcoefficients, int(n))
+
+
+def _exp_poly_derivative(expr, gen, coefficients, dcoefficients, n):
     from sympy.polys.constructor import construct_domain
+    from sympy.polys.domains import QQ
     from sympy.polys.rings import ring
+    from sympy.polys.puiseux import puiseux_ring
 
+    puiseux = any(k < 0 or not k.is_Integer
+                  for k in (*coefficients, *dcoefficients))
     # Treat independent coefficient expressions as parameters to avoid
     # expanding them when converting to a polynomial domain.
     params = {}
     terms = {}
-    for k, coefficient in coefficients.items():
-        number, factor = coefficient.as_coeff_Mul(rational=True)
-        if factor is not S.One:
-            if factor not in params:
-                params[factor] = Dummy()
-            number *= params[factor]
-        terms[abs(k),] = number
-    domain, terms = construct_domain(terms)
-    R, u = ring(gen, domain)
-    p = R.from_dict(terms)
-    du = R.one if gen == s else -u**2
-    multiplier = _exp_poly_multiplier(p, du, int(n)).as_expr()
+    for i, coeffs in enumerate((coefficients, dcoefficients)):
+        for k, coefficient in coeffs.items():
+            number, factor = coefficient.as_coeff_Mul(rational=True)
+            if factor is not S.One:
+                if factor not in params:
+                    params[factor] = Dummy()
+                number *= params[factor]
+            terms[i, k] = number
+    if puiseux:
+        domain = QQ.poly_ring(*params.values()) if params else QQ
+        terms = {k: domain.from_sympy(v) for k, v in terms.items()}
+        R, _ = puiseux_ring(gen, domain)
+        convert = QQ.convert
+    else:
+        domain, terms = construct_domain(terms)
+        R, _ = ring(gen, domain)
+        convert = int
+    p, du = [R.from_dict({(convert(k),): c for (j, k), c in terms.items()
+                         if j == i}) for i in range(2)]
+    multiplier = _exp_poly_multiplier(p, du, n).as_expr()
     return expr*multiplier.xreplace({v: k for k, v in params.items()})
 
 

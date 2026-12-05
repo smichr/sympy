@@ -363,6 +363,41 @@ def test_exp_derivative_n_times_polynomial():
     assert expr.diff(x, 2, simplify=False) == expr*(4*c**2*x**2 + 4*c*x + 2*c + 1)
 
 
+def test_exp_derivative_n_times_generators():
+    a, b = symbols('a b')
+    for arg in [
+        x + 1/x,
+        a*sqrt(x) + b/x,
+        a/sqrt(x) + b/x**Rational(3, 2),
+        exp(2*x) + exp(3*x),
+        exp(-x) + exp(2*x),
+        a*exp(b*x),
+        tan(x)**3 + tan(x),
+        a*tanh(2*x)**3 + 1,
+        (x + a)**5,
+    ]:
+        expr = exp(arg)
+        result = expr
+        for n in range(1, 5):
+            result = result.diff(x)
+            assert expand(expr.diff(x, n, simplify=False) - result) == 0
+
+    for arg in [4**x + 2**x, 8**x + 4**x,
+                2**x + 4**(-x), (S.One/4)**x + 2**x]:
+        expr = exp(arg)
+        result = expr
+        for n in range(1, 5):
+            result = result.diff(x)
+            delta = expand((expr.diff(x, n, simplify=False) - result)/expr)
+            assert expand(expand_log(delta.rewrite(exp))) == 0
+
+    expr = exp(1/sqrt(x))
+    assert expand((expr.diff(x, 2) - expr.diff(x).diff(x)).subs(x, -1)) == 0
+
+    expr = exp(exp(x))
+    assert expr.diff(x, 20).subs(x, 0) == E*51724158235372
+
+
 @_both_exp_pow
 def test_exp_derivative_n_times_pow_compat():
     a, b = symbols('a b')
@@ -426,8 +461,12 @@ def test_exp_derivative_n_times_fallback():
     assert exp(2*I*pi*k, evaluate=False).diff(k, 2) == 0
     expr = exp(2*I*pi*k**2, evaluate=False)
     assert expr.diff(k, 2, simplify=False) == expr.diff(k).diff(k)
+    for arg in [exp(2*I*pi*k, evaluate=False),
+                Pow(-1, 2*k, evaluate=False)]:
+        expr = exp(arg)
+        assert expr.diff(k, 2, simplify=False) == expr.diff(k).diff(k)
 
-    for arg in [tan(x), x + 1/x, sin(x), exp(x), sqrt(x),
+    for arg in [sin(x), exp(x**2), 2**x + 3**x, 2**x + sqrt(4**x),
                 Float('0.3')*x**3]:
         expr = exp(arg)
         assert expr.diff(x, 3, simplify=False) == expr.diff(x).diff(x).diff(x)

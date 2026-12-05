@@ -355,6 +355,74 @@ def _parallel_dict_from_expr_no_gens(exprs, opt):
     return result, tuple(gens)
 
 
+def _normalize_power_generator(gen):
+    """Express a positive rational-base power using a primitive base."""
+    base, exponent = gen.as_base_exp()
+    if base.is_Rational and base > 0 and not exponent.is_Number:
+        from sympy.ntheory.factor_ import perfect_power
+
+        if base < 1:
+            base, exponent = 1/base, -exponent
+        pp = perfect_power(base, factor=False)
+        if pp:
+            base, power = pp
+            exponent *= power
+        return decompose_power_rat(Pow(base, exponent))
+    return gen, S.One
+
+
+def _univariate_power_dict(expr, x, gen=None):
+    """Recognize a sum of rational powers of one x-dependent generator.
+
+    Return (generator, {exponent: coefficient}) or None. Coefficients
+    are independent of x. If gen is supplied, use that generator.
+    No expansion of the expression is required.
+    """
+    def decompose(factor):
+        base, exponent = decompose_power_rat(factor)
+        # Do not replace unevaluated powers by generators whose evaluation
+        # would change the expression.
+        if Pow(base, exponent) != factor:
+            raise PolynomialError("cannot represent unevaluated power")
+        return base, exponent
+
+    scale, dependent = expr.as_independent(x, as_Add=False)
+    try:
+        (terms,), bases = _decompose_exprs(
+            (dependent,), lambda f: x not in f.free_symbols, decompose)
+    except (NonCommutativeExpression, PolynomialError):
+        return
+
+    if gen is not None:
+        bases.add(gen)
+    mapping = {b: (b, S.One) for b in bases}
+    if len(bases) > 1:
+        if not all(b.is_Pow and b.base.is_Rational and b.base > 0
+                   for b in bases):
+            return
+        mapping = {b: _normalize_power_generator(b) for b in bases}
+    normalized = {b for b, _ in mapping.values()}
+    if len(normalized) != 1:
+        return
+    u = normalized.pop()
+    if (gen is not None and u != gen) or x not in u.free_symbols:
+        return
+
+    coefficients = {}
+    for coeff, powers in terms:
+        n = S.Zero
+        for b, (pos, neg) in powers.items():
+            power = pos + neg
+            base, exponent = mapping[b]
+            # Changing a generator under a fractional power can cross a
+            # complex branch cut, even for positive rational-base powers.
+            if base != b and not power.is_Integer:
+                return
+            n += power*exponent
+        coefficients[n] = coefficients.get(n, S.Zero) + scale*Mul(*coeff)
+    return u, coefficients
+
+
 def _dict_from_expr_if_gens(expr, opt):
     """Transform an expression into a multinomial form given generators.
 
