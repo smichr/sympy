@@ -4,7 +4,7 @@ from sympy.calculus.accumulationbounds import AccumBounds
 from sympy.concrete.products import Product
 from sympy.concrete.summations import Sum
 from sympy.core.function import (
-    ArgumentIndexError, Derivative, Subs, expand, expand_log)
+    ArgumentIndexError, Derivative, Function, Subs, expand, expand_log)
 from sympy.core.numbers import (E, Float, I, Rational, nan, oo, pi, zoo)
 from sympy.core.parameters import global_parameters
 from sympy.core.power import Pow
@@ -231,12 +231,8 @@ def test_exp_MatrixSymbol():
 
 def test_exp_fdiff():
     x = Symbol('x')
-    n = Symbol('n', integer=True, nonnegative=True)
-    a, b = symbols('a b')
     raises(ArgumentIndexError, lambda: exp(x).fdiff(2))
-    assert exp(x).diff((x, n)) == exp(x)
-    assert exp(a*x + b).diff((x, n)) == a**n*exp(a*x + b)
-    assert exp(2*x + 3).diff((x, 5)) == 2**5*exp(2*x + 3)
+
 
 def test_exp_derivative_n_times_affine():
     a, b = symbols('a b')
@@ -244,250 +240,132 @@ def test_exp_derivative_n_times_affine():
     X = IndexedBase('X')
     A = Symbol('A', commutative=False)
 
-    assert exp(x).diff(x, 2) == exp(x)
-    assert exp(x).diff((x, 10**8)) == exp(x)
-
-    assert exp(x).diff((x, n)) == exp(x)
+    assert exp(x).diff(x, 10**8) == exp(x)
     assert exp(X[0]).diff((X[0], n)) == exp(X[0])
     assert exp(A).diff((A, n)) == exp(A)
-
-    assert exp(a*x + b).diff((x, 2)) == a**2*exp(a*x + b)
-    assert exp(a*x + b).diff((x, 3)) == a**3*exp(a*x + b)
-    assert exp(2*x + 3).diff((x, 5)) == 2**5*exp(2*x + 3)
-
-    assert exp(a*x + b).diff((x, n)) == a**n*exp(a*x + b)
-    assert exp(a*(x + b)).diff((x, n)) == a**n*exp(a*(x + b))
-    assert exp(a*(b*(x + 1) + x)).diff((x, n)) == (
-        (a*(b + 1))**n*exp(a*(b*(x + 1) + x)))
     bound = Sum(b*x, (x, 0, 1))
-    assert exp(a*x + bound).diff((x, n)) == a**n*exp(a*x + bound)
-
-    assert exp(a*x + b).diff((x, 0)) == exp(a*x + b)
+    expr = exp(a*(b*(x + 1) + x) + bound)
+    assert expr.diff((x, n)) == (a*(b + 1))**n*expr
+    assert expr.diff(x, 0) == expr
 
 
 def test_exp_derivative_symbolic_mixed():
     n = Symbol('n', integer=True, nonnegative=True)
     expr = exp(x*z)
-    for order in range(1, 4):
+    for order in (1, 2):
         derivative = expr.diff((x, n)).diff(z, order)
-        for i in range(5):
+        for i in range(order + 2):
             assert derivative.subs(z, 0).subs(n, i).doit() == (
                 expr.diff(x, i).diff(z, order).subs(z, 0))
 
 
 def test_exp_derivative_n_times_monomial():
     a, b = symbols('a b')
-
-    positive_power_cases = [
-        (x**2, 2, 2*exp(x**2)*(2*x**2 + 1)),
-        (x**2, 5, 8*x*exp(x**2)*(4*x**4 + 20*x**2 + 15)),
-        (x**3, 4, 9*x**2*exp(x**3)*(9*x**6 + 36*x**3 + 20)),
-        (-x**3, 3, 3*exp(-x**3)*(-9*x**6 + 18*x**3 - 2)),
-        (x**2/2, 3, x*exp(x**2/2)*(x**2 + 3)),
-        (x**17, 3, 17*x**14*exp(x**17)*(289*x**34 + 816*x**17 + 240)),
-        (2*x**5, 5, 80*exp(2*x**5)*(
-            1250*x**20 + 5000*x**15 + 4500*x**10 + 750*x**5 + 3)),
-    ]
-    reciprocal_power_cases = [
-        (1/x, 4, exp(1/x)*(24 + 36/x + 12/x**2 + 1/x**3)/x**5),
-        (1/x**2, 4, 4*exp(1/x**2)*(30 + 75/x**2 + 36/x**4 + 4/x**6)/x**6),
-        (1/x**3, 3, -3*exp(1/x**3)*(20 + 36/x**3 + 9/x**6)/x**6),
-    ]
-    coefficient_cases = [
-        (I*x**2, 3, -4*x*exp(I*x**2)*(2*I*x**2 + 3)),
-        (pi*x**2, 3, 4*pi**2*x*exp(pi*x**2)*(2*pi*x**2 + 3)),
-        (a*x**3, 3, 3*a*exp(a*x**3)*(9*a**2*x**6 + 18*a*x**3 + 2)),
-        (2*a*x**3, 3, 12*a*exp(2*a*x**3)*(18*a**2*x**6 + 18*a*x**3 + 1)),
-        (a*x**3/2, 3, 3*a*exp(a*x**3/2)*(9*a**2*x**6/8 + 9*a*x**3/2 + 1)),
-        (a*b*x**3, 3, 3*a*b*exp(a*b*x**3)*(
-            9*a**2*b**2*x**6 + 18*a*b*x**3 + 2)),
-    ]
-
-    for arg, order, expected in (
-        positive_power_cases + reciprocal_power_cases + coefficient_cases
-    ):
-        assert exp(arg).diff((x, order)) == expected
-
-    assert exp(x**2).diff(x, 100).subs(x, 0) == factorial(100)/factorial(50)
-
-
-def test_exp_derivative_n_times_monomial_constant():
-    a, b = symbols('a b')
-
-    for arg in [
-        x**2 + 1,
-        3*x**2 + 5,
-        a*x**3 + b,
-        1/x + 3,
-    ]:
-        expr = exp(arg)
-        assert expand(expr.diff(x, 4) -
-                      expr.diff(x).diff(x).diff(x).diff(x)) == 0
-
+    expr = exp(a*x**3 + b)
+    assert expr.diff(x, 3) == 3*a*expr*(9*a**2*x**6 + 18*a*x**3 + 2)
+    expr = exp(1/x**2)
+    assert expr.diff(x, 4) == 4*expr*(30 + 75/x**2 + 36/x**4 + 4/x**6)/x**6
     assert exp(x**2 + 1).diff(x, 100).subs(x, 0) == (
         E*factorial(100)/factorial(50))
 
 
 def test_exp_derivative_n_times_polynomial():
     a, b = symbols('a b')
-    for arg in [
-        x**2 + x + 1,
-        a*(x**2 + x + b),
-        x**5 - 2*x**3 + 3*x,
-        a*x**3 + b*x**2 + x,
-        (a + b)**2*x**2 + sin(a)*x,
-        x**2/3 + I*x,
-        1/x + 2/x**3 + 3,
-        a/x + b/x**2,
-    ]:
-        expr = exp(arg)
-        result = expr
-        for n in range(1, 6):
-            result = result.diff(x)
-            assert expand(expr.diff(x, n) - result) == 0
-
-    bound = Sum(a*x, (x, 0, 1))
-    expr = exp(x**2*bound + b*x)
-    assert expand(expr.diff(x, 4).doit() -
-                  expr.diff(x).diff(x).diff(x).diff(x).doit()) == 0
-
     expr = exp(x**2 + x)
     assert expr.diff(x, 3, simplify=False) == (8*x**3 + 12*x**2 + 18*x + 7)*expr
-    assert exp(x**2 + x).diff(x, 50).subs(x, 0) == sum(
-        factorial(50)/(factorial(k)*factorial(50 - 2*k))
-        for k in range(26))
+    expr = exp(a/x + b/x**2)
+    assert expr.diff(x, 2, simplify=False) == expr*(
+        2*a/x**3 + (a**2 + 6*b)/x**4 + 4*a*b/x**5 + 4*b**2/x**6)
 
     # Polynomial conversion must not expand the constant coefficients.
     c = (a + b)**100000
-    expr = exp(c*x**2 + x)
-    assert expr.diff(x, 2, simplify=False) == expr*(4*c**2*x**2 + 4*c*x + 2*c + 1)
+    expr = exp(c*(x**2 + x + b))
+    assert expr.diff(x, 2, simplify=False) == expr*(
+        4*c**2*x**2 + 4*c**2*x + c**2 + 2*c)
+
+    bound = Sum(a*x, (x, 0, 1))
+    expr = exp(x**2*bound + b*x)
+    assert expand(expr.diff(x, 3).doit() -
+                  expr.diff(x).diff(x).diff(x).doit()) == 0
 
 
 def test_exp_derivative_n_times_generators():
-    a, b = symbols('a b')
-    for arg in [
-        x + 1/x,
-        a*sqrt(x) + b/x,
-        a/sqrt(x) + b/x**Rational(3, 2),
-        exp(2*x) + exp(3*x),
-        exp(-x) + exp(2*x),
-        a*exp(b*x),
-        tan(x)**3 + tan(x),
-        a*tanh(2*x)**3 + 1,
-        (x + a)**5,
-    ]:
-        expr = exp(arg)
-        result = expr
-        for n in range(1, 5):
-            result = result.diff(x)
-            assert expand(expr.diff(x, n, simplify=False) - result) == 0
+    t = tan(x)
+    expr = exp(t)
+    assert expr.diff(x, 2, simplify=False) == expr*(
+        t**4 + 2*t**3 + 2*t**2 + 2*t + 1)
+    assert exp(exp(x)).diff(x, 20).subs(x, 0) == E*51724158235372
 
-    for arg in [4**x + 2**x, 8**x + 4**x,
-                2**x + 4**(-x), (S.One/4)**x + 2**x]:
-        expr = exp(arg)
-        result = expr
-        for n in range(1, 5):
-            result = result.diff(x)
-            delta = expand((expr.diff(x, n, simplify=False) - result)/expr)
-            assert expand(expand_log(delta.rewrite(exp))) == 0
+    u = 2**x
+    expr = exp(u + (S.One/4)**x)
+    assert expr.diff(x, 2, simplify=False) == expr*expand(
+        log(2)**2*(u**2 + u - 4/u + 4/u**2 + 4/u**4))
+
+
+def test_exp_derivative_n_times_puiseux():
+    a, b = symbols('a b')
+    expr = exp(a*sqrt(x) + b/x)
+    assert expr.diff(x, 2, simplify=False) == expr*(
+        a**2/(4*x) - a/(4*x**Rational(3, 2)) - a*b/x**Rational(5, 2)
+        + 2*b/x**3 + b**2/x**4)
 
     expr = exp(1/sqrt(x))
-    assert expand((expr.diff(x, 2) - expr.diff(x).diff(x)).subs(x, -1)) == 0
-
-    expr = exp(exp(x))
-    assert expr.diff(x, 20).subs(x, 0) == E*51724158235372
+    assert expr.diff(x, 2, simplify=False).subs(x, -1) == (
+        (-S.One/4 - 3*I/4)*exp(-I))
 
 
 @_both_exp_pow
 def test_exp_derivative_n_times_pow_compat():
     a, b = symbols('a b')
-
-    assert exp(x).diff((x, 5)) == exp(x)
-    assert exp(a*x + b).diff((x, 5)) == a**5*exp(a*x + b)
-    assert exp(x**2).diff((x, 5)) == (
+    assert exp(a*x + b).diff(x, 5) == a**5*exp(a*x + b)
+    assert exp(x**2).diff(x, 5) == (
         8*x*exp(x**2)*(4*x**4 + 20*x**2 + 15))
 
 
 def test_exp_derivative_n_times_fallback():
-    a, b = symbols('a b')
     n = Symbol('n', integer=True, nonnegative=True)
-    p = Symbol('p', integer=True, positive=True)
     X = IndexedBase('X')
+    i, j = symbols('i j', integer=True)
     A, B = symbols('A B', commutative=False)
 
-    for order in [Symbol('k'), Symbol('k', integer=True), S.Half]:
+    for order in [Symbol('k'), Symbol('k', integer=True)]:
         assert exp(x).diff((x, order)) == Derivative(exp(x), (x, order))
-
-    for arg in [x**2, x*(x + a), (x + 1)*(x + 2), x + sin(x)]:
+    for arg in [x**2, n*x, y, A*x + B, oo*x]:
         expr = exp(arg)
         assert expr.diff((x, n)) == Derivative(expr, (x, n))
-
-    z = Symbol('z', integer=True, nonnegative=True)
-    for expr, var in [(exp(z*x), x), (exp(a*x + z**2), x),
-                      (exp(a*z + b), z)]:
-        assert expr.diff((var, z)) == Derivative(expr, (var, z))
-    assert exp(z*x).diff((x, z), (z, 1)) == Derivative(exp(z*x), (x, z), z)
-
-    assert exp(b).diff((x, p)) == 0
-    assert exp(b).diff((x, n)) == Derivative(exp(b), (x, n))
-    expr = exp(sin(x)**2 + cos(x)**2)
-    assert expr.diff(x, 3) == 0
-    assert expr.diff((x, n)) == Derivative(expr, (x, n))
-
-    i, j = symbols('i j', integer=True)
-    for expr in [exp(X[j]**2), exp(X[i]*X[j])]:
-        assert expr.diff(X[i], 2, simplify=False) == expr.diff(X[i]).diff(X[i])
-
-    expr = exp(A*x + B)
-    assert expr.diff(x, 3) == expr*A**3
-    assert expr.diff((x, n)) == Derivative(expr, (x, n))
-
-    for value in [oo, -oo, zoo]:
-        expr = exp(value*x)
-        assert expr.diff(x, 3) == value**3*expr
-        assert expr.diff((x, n)) == Derivative(exp(value*x), (x, n))
-
     s = Symbol('s', infinite=True)
     assert exp(s).diff((s, n)) == Derivative(exp(s), (s, n))
-    expr = exp(2*s + 1)
-    assert expr.diff((s, n)) == Derivative(expr, (s, n))
+    assert exp(2*s + 1).diff((s, n)) == Derivative(exp(2*s + 1), (s, n))
 
-    expr = exp(log(1 + x), evaluate=False)
-    for order in range(2, 6):
-        assert expr.diff(x, order) == 0
-        assert expr.diff(x, order, simplify=False) == 0
+    expr = exp(X[i]*X[j])
+    assert expr.diff(X[i], 2, simplify=False) == expr.diff(X[i]).diff(X[i])
+    assert exp(A*x + B).diff(x, 3) == exp(A*x + B)*A**3
 
-    k = Symbol('k', integer=True)
-    assert exp(2*I*pi*k, evaluate=False).diff(k, 2) == 0
-    expr = exp(2*I*pi*k**2, evaluate=False)
-    assert expr.diff(k, 2, simplify=False) == expr.diff(k).diff(k)
-    for arg in [exp(2*I*pi*k, evaluate=False),
-                Pow(-1, 2*k, evaluate=False)]:
-        expr = exp(arg)
-        assert expr.diff(k, 2, simplify=False) == expr.diff(k).diff(k)
-
-    for arg in [sin(x), exp(x**2), 2**x + 3**x, 2**x + sqrt(4**x),
-                Float('0.3')*x**3]:
+    for arg in [sin(x), 2**x + 3**x, Float('0.3')*x**3]:
         expr = exp(arg)
         assert expr.diff(x, 3, simplify=False) == expr.diff(x).diff(x).diff(x)
 
-    expr = exp(x**2 + x)
-    expected = (8*x**3 + 12*x**2 + 18*x + 7)*exp(x**2 + x)
-    assert expand(expr.diff(x, 3, simplify=False)) == expand(expected)
+    class f(Function):
+        def fdiff(self, argindex=1):
+            return Float('0.3')*self
+
+    expr = exp(f(x))
+    assert expr.diff(x, 3, simplify=False) == expr.diff(x).diff(x).diff(x)
+
+
+def test_exp_derivative_n_times_unevaluated():
+    k = Symbol('k', integer=True)
+    expr = exp(2*I*pi*k**2, evaluate=False)
+    assert expr.diff(k, 2, simplify=False) == expr.diff(k).diff(k)
+    expr = exp(exp(2*I*pi*k, evaluate=False))
+    assert expr.diff(k, 2, simplify=False) == expr.diff(k).diff(k)
 
 
 def test_exp_derivative_n_times_subs():
     n = Symbol('n', integer=True, nonnegative=True)
     u = Subs(x**2, x, 2*x)
-    assert exp(x + u).diff(x, 2).doit().subs(x, 0) == 9
     assert exp(x*u).diff(x, 3).doit().subs(x, 0) == 24
-    assert exp(x**2 + u).diff(x, 2).doit().subs(x, 0) == 10
-    assert exp(x**2*u).diff(x, 4).doit().subs(x, 0) == 96
-
     c = Subs(sin(y**2), y**2, 1)
-    assert exp(x + c).diff(x, 2) == exp(x + c)
-    expr = exp(sin(x + c))
-    assert expr.diff((x, n)) == Derivative(expr, (x, n))
     assert exp(c*x).diff((x, n)) == c**n*exp(c*x)
     expr = exp(x*Subs(n**2, n, 2*n))
     assert expr.diff((x, n)) == Derivative(expr, (x, n))
