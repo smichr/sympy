@@ -3,10 +3,8 @@ from sympy.assumptions.refine import refine
 from sympy.calculus.accumulationbounds import AccumBounds
 from sympy.concrete.products import Product
 from sympy.concrete.summations import Sum
-from sympy.core.add import Add
 from sympy.core.function import (
     ArgumentIndexError, Derivative, Subs, expand, expand_log)
-from sympy.core.mul import Mul
 from sympy.core.numbers import (E, Float, I, Rational, nan, oo, pi, zoo)
 from sympy.core.parameters import global_parameters
 from sympy.core.power import Pow
@@ -15,7 +13,7 @@ from sympy.core.symbol import (Symbol, symbols)
 from sympy.functions.combinatorial.factorials import factorial
 from sympy.functions.elementary.complexes import (adjoint, conjugate, re, sign, transpose)
 from sympy.functions.elementary.exponential import (
-    LambertW, _linear_slope, _split_by_dependence, exp, exp_polar, log,
+    LambertW, _linear_slope, exp, exp_polar, log,
     match_real_imag)
 from sympy.functions.elementary.hyperbolic import (cosh, sinh, tanh)
 from sympy.functions.elementary.miscellaneous import sqrt
@@ -259,18 +257,6 @@ def test_exp_linear_slope():
     assert _linear_slope(x*Subs(x**2, x, 2*x), x) is None
 
 
-def test_split_by_dependence():
-    a, b = symbols('a b')
-    u = Subs(x**2, x, 2*x)
-
-    assert _split_by_dependence(a*x + b, x, Add) == (b, a*x)
-    assert _split_by_dependence(a*x, x, Mul) == (a, x)
-    assert _split_by_dependence(x + u, x, Add) == (0, x + u)
-    assert _split_by_dependence(x*u, x, Mul) == (1, x*u)
-    assert _split_by_dependence(Sum(b*x, (x, 0, 1)), x, Add) == (
-        Sum(b*x, (x, 0, 1)), 0)
-
-
 def test_exp_derivative_n_times_affine():
     a, b = symbols('a b')
     n = Symbol('n', integer=True, nonnegative=True)
@@ -294,6 +280,16 @@ def test_exp_derivative_n_times_affine():
         (a*(b + 1))**n*exp(a*(b*(x + 1) + x)))
 
     assert exp(a*x + b).diff((x, 0)) == exp(a*x + b)
+
+
+def test_exp_derivative_symbolic_mixed():
+    n = Symbol('n', integer=True, nonnegative=True)
+    expr = exp(x*z)
+    for order in range(1, 4):
+        derivative = expr.diff((x, n)).diff(z, order)
+        for i in range(5):
+            assert derivative.subs(z, 0).subs(n, i).doit() == (
+                expr.diff(x, i).diff(z, order).subs(z, 0))
 
 
 def test_exp_derivative_n_times_monomial():

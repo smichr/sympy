@@ -18,7 +18,6 @@ from sympy.functions.elementary.complexes import arg, unpolarify, im, re, Abs
 from sympy.functions.elementary.miscellaneous import sqrt
 from sympy.ntheory import multiplicity, perfect_power
 from sympy.ntheory.factor_ import factorint
-from sympy.utilities.iterables import _sift_true_false
 from typing import TYPE_CHECKING, overload
 
 if TYPE_CHECKING:
@@ -219,23 +218,17 @@ class exp_polar(ExpBase):
         return ExpBase.as_base_exp(self)
 
 
-def _split_by_dependence(expr, s, operation):
-    independent, dependent = _sift_true_false(
-        operation.make_args(expr), lambda a: s not in a.free_symbols)
-    return operation(*independent), operation._from_args(tuple(dependent))
-
-
 def _linear_slope(expr, s):
     if expr == s:
         return S.One
-    if s not in expr.free_symbols:
+    if not expr.has_free(s):
         return S.Zero
     if expr.is_Add:
         coeffs = [_linear_slope(a, s) for a in expr.args]
         if all(c is not None for c in coeffs):
             return Add(*coeffs)
     elif expr.is_Mul:
-        independent, dependent = _split_by_dependence(expr, s, Mul)
+        independent, dependent = expr.as_independent(s, as_Add=False)
         if not dependent.is_Mul:
             coefficient = _linear_slope(dependent, s)
             if coefficient is not None:
@@ -622,9 +615,8 @@ class exp(ExpBase, metaclass=ExpMeta):
                 if not slope.is_zero and self.func(arg) == self:
                     return self*slope**n
             elif n.is_Integer and not arg.has(Float):
-                _, dependent = _split_by_dependence(arg, s, Add)
-                coefficient, monomial = _split_by_dependence(
-                    dependent, s, Mul)
+                _, dependent = arg.as_independent(s, as_Add=True)
+                coefficient, monomial = dependent.as_independent(s, as_Add=False)
                 base, exponent_of_s = monomial.as_base_exp()
                 if (base == s and exponent_of_s.is_Integer
                         and self.func(arg) == self):
