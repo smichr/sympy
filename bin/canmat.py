@@ -33,6 +33,7 @@ def krylov(a):
 
 def colors(keys):
     """Assign consecutive, permutation-independent class labels."""
+    keys = tuple(keys)
     labels = {k: i for i, k in enumerate(sorted(set(keys)))}
     return tuple(labels[k] for k in keys)
 
@@ -55,6 +56,32 @@ def refine(a, r, c):
         if (rr, cc) == (r, c):
             return r, c
         r, c = rr, cc
+
+
+def loop4(a):
+    """Row fingerprints: count and total edge-product weight of 4-cycles.
+
+    A nonzero entry represents an edge. For binary matrices the two
+    values agree. Each pair of rows contributes to both endpoints.
+    """
+    counts = [0]*len(a)
+    weights = [0]*len(a)
+    for i, row in enumerate(a):
+        for j in range(i):
+            n = 0
+            total = weight = 0
+            for x, y in zip(row, a[j]):
+                p = x*y
+                if p:
+                    n += 1
+                    weight += total*p
+                    total += p
+            count = n*(n - 1)//2
+            counts[i] += count
+            counts[j] += count
+            weights[i] += weight
+            weights[j] += weight
+    return tuple(zip(counts, weights))
 
 
 def ordered_if_resolved(a, r, c):
@@ -87,20 +114,29 @@ def experiment(m, n, alphabet):
         first = ordered_if_resolved(a, r, c)
         rr, cc = refine(a, r, c)
         second = ordered_if_resolved(a, rr, cc)
+        r4 = colors(zip(rr, loop4(a)))
+        c4 = colors(zip(cc, loop4(transpose(a))))
+        third = ordered_if_resolved(a, r4, c4)
+        r4, c4 = refine(a, r4, c4)
+        fourth = ordered_if_resolved(a, r4, c4)
         assert first is None or first == second
-        assert second is None or reference(second) == target
+        assert second is None or second == third == fourth
+        assert third is None or third == fourth
+        assert fourth is None or reference(fourth) == target
         assert zero is None or zero == first
-        outcome = (zero, first, second)
+        outcome = (zero, first, second, third, fourth)
         assert orbits.setdefault(target, outcome) == outcome
         counts['total'] += 1
         counts['sums'] += zero is not None
         counts['krylov'] += first is not None
         counts['refined'] += second is not None
+        counts['loop4'] += third is not None
+        counts['loop4_refined'] += fourth is not None
+    names = ('sums', 'krylov', 'refined', 'loop4', 'loop4_refined')
     return dict(counts), {
         'total': len(orbits),
-        'sums': sum(x is not None for x, y, z in orbits.values()),
-        'krylov': sum(y is not None for x, y, z in orbits.values()),
-        'refined': sum(z is not None for x, y, z in orbits.values()),
+        **{name: sum(x[i] is not None for x in orbits.values())
+           for i, name in enumerate(names)},
     }
 
 
