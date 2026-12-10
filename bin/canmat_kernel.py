@@ -13,7 +13,28 @@ from canmat_components import (
 )
 
 
-def kernel_data(nodes, adj, m):
+def refine_cells(cells, decorated):
+    """Split junction cells by the multiset of decorated neighbor colors."""
+    incident = defaultdict(list)
+    for path, f, r in decorated:
+        i, j = path[0], path[-1]
+        incident[i].append((f, j))
+        incident[j].append((r, i))
+    while True:
+        color = {i: k for k, cell in enumerate(cells) for i in cell}
+        groups = defaultdict(list)
+        for cell in cells:
+            for i in cell:
+                key = (color[i], tuple(sorted(
+                    (f, color[j]) for f, j in incident[i])))
+                groups[key].append(i)
+        refined = [groups[k] for k in sorted(groups)]
+        if len(refined) == len(cells):
+            return cells
+        cells = refined
+
+
+def kernel_data(nodes, adj, m, refine=True):
     """Return decorated paths, rooted trees and invariant junction cells."""
     core = peel_core(nodes, adj)
     nbr = {i: core.intersection(adj[i]) for i in core}
@@ -50,12 +71,14 @@ def kernel_data(nodes, adj, m):
         key = (i >= m, trees[i][0], tuple(sorted(incident[i])))
         groups[key].append(i)
     cells = [groups[k] for k in sorted(groups)]
+    if refine:
+        cells = refine_cells(cells, decorated)
     return trees, decorated, cells
 
 
-def kernel_order(nodes, adj, m, budget):
+def kernel_order(nodes, adj, m, budget, refine=True):
     """Order a connected component with at least two independent cycles."""
-    trees, decorated, cells = kernel_data(nodes, adj, m)
+    trees, decorated, cells = kernel_data(nodes, adj, m, refine)
     if budget is not None and prod(factorial(len(c)) for c in cells) > budget:
         return None
 
@@ -78,7 +101,7 @@ def kernel_order(nodes, adj, m, budget):
     return [i for i in order if i < m], [i-m for i in order if i >= m]
 
 
-def kernel_form(a, budget=10000):
+def kernel_form(a, budget=10000, refine=True):
     """Canonical representative, or None if a component exceeds budget."""
     m, n = len(a), len(a[0])
     blocks = []
@@ -89,7 +112,7 @@ def kernel_form(a, budget=10000):
         elif beta == 1:
             r, c = cycle_order(nodes, adj, m)
         else:
-            result = kernel_order(nodes, adj, m, budget)
+            result = kernel_order(nodes, adj, m, budget, refine)
             if result is None:
                 return None
             r, c = result
