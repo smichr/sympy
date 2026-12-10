@@ -11,7 +11,7 @@ def shifted(a, v):
     return tuple(tuple(x-v for x in row) for row in a)
 
 
-def measures(a):
+def measures(a, refine=True):
     """Max cycle rank, junctions, extra tied junctions, edges, max/sum work."""
     rank = junctions = ties = edges = peak = work = 0
     for nodes, adj in components(a):
@@ -20,7 +20,7 @@ def measures(a):
         edges += e
         rank = max(rank, beta)
         if beta >= 2:
-            _, _, cells = kernel_data(nodes, adj, len(a))
+            _, _, cells = kernel_data(nodes, adj, len(a), refine)
             junctions += sum(map(len, cells))
             ties += sum(len(c)-1 for c in cells)
             cost = prod(factorial(len(c)) for c in cells)
@@ -39,9 +39,9 @@ CRITERIA = {
 }
 
 
-def choices(a):
+def choices(a, refine=True):
     values = {x for row in a for x in row} | {0}
-    return {v: measures(shifted(a, v)) for v in values}
+    return {v: measures(shifted(a, v), refine) for v in values}
 
 
 def select(scores, criterion='work'):
@@ -49,13 +49,13 @@ def select(scores, criterion='work'):
     return min(scores, key=lambda v: tuple(scores[v][i] for i in order)+(v,))
 
 
-def background_form(a, budget=10000):
+def background_form(a, budget=10000, refine=True):
     """Choose an invariant background within budget, then restore it."""
-    scores = choices(a)
+    scores = choices(a, refine)
     v = select(scores, 'peak')
     if budget is not None and scores[v][4] > budget:
         return None
-    result = kernel_form(shifted(a, v), budget)
+    result = kernel_form(shifted(a, v), budget, refine)
     return None if result is None else shifted(result, -v)
 
 
@@ -96,6 +96,32 @@ def compare(matrices):
     return n, {k: dict(v) for k, v in stats.items()}, examples
 
 
+def compare_refinement(matrices, rng):
+    """Compare estimated search costs and check permutation invariance."""
+    stats = [Counter(), Counter()]
+    for a in matrices:
+        scores0, scores1 = choices(a, False), choices(a)
+        for v in scores0:
+            assert scores1[v][4] <= scores0[v][4]
+            assert scores1[v][5] <= scores0[v][5]
+        for scores, stat in zip((scores0, scores1), stats):
+            score = scores[select(scores, 'peak')]
+            stat['work'] += score[5]
+            stat['peak_max'] = max(stat['peak_max'], score[4])
+            stat['no_alternatives'] += score[4] <= 1
+        peak = scores1[select(scores1, 'peak')][4]
+        result = background_form(a, peak)
+        assert result is not None
+        assert background_form(result, peak) == result
+        rows = rng.sample(range(len(a)), len(a))
+        cols = rng.sample(range(len(a[0])), len(a[0]))
+        permuted = tuple(tuple(a[i][j] for j in cols) for i in rows)
+        assert background_form(permuted, peak) == result
+        if peak:
+            assert background_form(a, peak - 1) is None
+    return tuple(dict(stat) for stat in stats)
+
+
 def verify(m, n, s):
     seen = {}
     for flat in product(range(s), repeat=m*n):
@@ -111,11 +137,13 @@ if __name__ == '__main__':
     for m, n, s in [(3, 3, 2), (3, 3, 3), (4, 4, 2)]:
         print((m, n, s), compare(orbit_representatives(m, n, s)), flush=True)
     rng = Random(23342)
+    shuffle_rng = Random(42)
     for m, n, s in [(6, 6, 2), (6, 6, 3), (10, 10, 2)]:
-        matrices = (tuple(tuple(rng.randrange(s) for _ in range(n))
-                          for _ in range(m)) for _ in range(1000))
+        matrices = [tuple(tuple(rng.randrange(s) for _ in range(n))
+                          for _ in range(m)) for _ in range(1000)]
         count, stats, examples = compare(matrices)
         print((m, n, s), count, stats, flush=True)
         print('mode counterexample', examples.get('mode'), flush=True)
+        print('refinement', compare_refinement(matrices, shuffle_rng), flush=True)
     for dims in [(3, 3, 2), (3, 3, 3), (4, 4, 2)]:
         print('verified', dims, verify(*dims), flush=True)
