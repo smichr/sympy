@@ -13,8 +13,8 @@ from canmat_components import (
 )
 
 
-def kernel_order(nodes, adj, m, budget):
-    """Order a connected component with at least two independent cycles."""
+def kernel_data(nodes, adj, m):
+    """Return decorated paths, rooted trees and invariant junction cells."""
     core = peel_core(nodes, adj)
     nbr = {i: core.intersection(adj[i]) for i in core}
     junctions = {i for i in core if len(nbr[i]) > 2}
@@ -50,6 +50,12 @@ def kernel_order(nodes, adj, m, budget):
         key = (i >= m, trees[i][0], tuple(sorted(incident[i])))
         groups[key].append(i)
     cells = [groups[k] for k in sorted(groups)]
+    return trees, decorated, cells
+
+
+def kernel_order(nodes, adj, m, budget):
+    """Order a connected component with at least two independent cycles."""
+    trees, decorated, cells = kernel_data(nodes, adj, m)
     if budget is not None and prod(factorial(len(c)) for c in cells) > budget:
         return None
 
