@@ -261,6 +261,30 @@ class Expr(Basic, EvalfMixin):
         c = self.is_commutative
         return Mul._from_args((S.NegativeOne, self), c)
 
+    def approx(self, n=15):
+        """Approximate numerical subexpressions to n decimal digits.
+
+        Unlike evalf on a fully numerical expression, this does not
+        guarantee the accuracy of later numerical substitutions. Classes
+        opt in to symbolic approximation through _eval_approx.
+
+        Examples
+        ========
+
+        >>> from sympy import pi
+        >>> from sympy.abc import x
+        >>> (pi*x).approx(5)
+        3.1416*x
+        >>> (x**pi).approx(5)
+        x**3.1416
+        """
+        if self.is_number:
+            return self.evalf(n)
+        return self._eval_approx(n)
+
+    def _eval_approx(self, n):
+        return self
+
     def __abs__(self) -> Expr:
         from sympy.functions.elementary.complexes import Abs
         return Abs(self)
