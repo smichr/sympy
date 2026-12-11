@@ -1709,6 +1709,10 @@ class EvalfMixin:
 
         if subs and is_sequence(subs):
             raise TypeError('subs must be given as a dictionary')
+        if subs is not None:
+            from .symbol import Symbol
+            if any(not isinstance(k, Symbol) for k in subs):
+                raise ValueError("evalf substitutions must have Symbol keys")
 
         # for sake of sage that doesn't like evalf(1)
         if n == 1 and isinstance(self, Number):

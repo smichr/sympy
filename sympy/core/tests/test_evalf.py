@@ -489,6 +489,9 @@ def test_bugs():
 
 
 def test_subs():
+    raises(ValueError, lambda: ((x + 1)**2).evalf(subs={x + 1: 2}))
+    raises(ValueError, lambda: (pi + 1).evalf(subs={pi: 3}))
+    raises(ValueError, lambda: (x + 1).evalf(subs={'x': 2}))
     assert NS('besseli(-x, y) - besseli(x, y)', subs={x: 3.5, y: 20.0}) == \
         '-4.92535585957223e-10'
     assert NS('Piecewise((x, x>0)) + Piecewise((1-x, x>0))', subs={x: 0.1}) == \

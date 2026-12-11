@@ -203,8 +203,6 @@ class Add(Expr, AssocOp):
 
     __slots__ = ()
 
-    _eval_approx = AssocOp._eval_approx
-
     is_Add = True
 
     _args_type = Expr

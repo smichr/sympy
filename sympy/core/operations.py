@@ -384,16 +384,6 @@ this object, use the * or + operator instead.
             return False
         return is_in
 
-    def _eval_approx(self, n):
-        # Evaluate commutative numerical arguments together, rather than
-        # rounding their constituents before combining them.
-        nums, syms = sift(self.args,
-            lambda a: a.is_number and a.is_commutative, binary=True)
-        args = [a.approx(n) for a in syms]
-        if nums:
-            args.append(self.func(*nums).evalf(n))
-        return self.func(*args)
-
     def _eval_evalf(self, prec):
         """
         Evaluate the parts of self that are numbers; if the whole thing
