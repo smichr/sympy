@@ -1649,7 +1649,8 @@ class EvalfMixin:
         subs : dict, optional
             Substitute numerical values for symbols, e.g.
             ``subs={x:3, y:1+pi}``. The substitutions must be given as a
-            dictionary.
+            dictionary with Symbol keys or strings representing literal
+            symbol names.
 
         maxn : int, optional
             Allow a maximum temporary working precision of maxn digits.
@@ -1712,7 +1713,10 @@ class EvalfMixin:
         if subs is not None:
             from .symbol import Symbol
             if any(not isinstance(k, Symbol) for k in subs):
-                raise ValueError("evalf substitutions must have Symbol keys")
+                if any(not isinstance(k, (Symbol, str)) for k in subs):
+                    raise ValueError("evalf substitutions must have Symbol or string keys")
+                subs = {Symbol(k) if isinstance(k, str) else k: v
+                        for k, v in subs.items()}
 
         # for sake of sage that doesn't like evalf(1)
         if n == 1 and isinstance(self, Number):
