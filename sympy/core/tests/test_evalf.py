@@ -494,7 +494,7 @@ def test_subs():
     assert (x + 1).evalf(subs={'x': 2}) == 3.0
     assert (x + 1).evalf(subs={'x+1': 2}) == x + 1.0
     assert Symbol('x+1').evalf(subs={'x+1': 2}) == 2.0
-    assert ((1 + sqrt(x))/y).evalf(4, subs=dict(x=5, y=2)) == (
+    assert ((1 + sqrt(x))/y).evalf(4, subs={'x': 5, 'y': 2}) == (
         (1 + sqrt(x))/y).evalf(4, subs={x: 5, y: 2})
     assert Integral(1/x, (x, 1, y)).evalf(subs={'y': 2}) == log(2).evalf()
     assert NS('besseli(-x, y) - besseli(x, y)', subs={x: 3.5, y: 20.0}) == \
