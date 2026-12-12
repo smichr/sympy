@@ -62,12 +62,16 @@ def test_collected_word_power_relation():
     series.append(PermutationGroup(Permutation(3)))
     pc_group = PolycyclicGroup(pcgs, series, [2, 3, 2, 2])
     collector = pc_group.collector
-    x0, _, x2, x3 = collector.free_group.generators
+    x0, x1, x2, x3 = collector.free_group.generators
     assert collector.pc_presentation[x0**2] == x2*x3
     assert collector.collected_word(x0**2) == x2*x3
     assert collector.collected_word(x0**3) == x0*x2*x3
     assert collector.collected_word(x0**-1) == x0*x2*x3
     assert collector.collected_word(x0**4) == collector.free_group.identity
+    # Preserve the unconsumed letter of x1**2, and reduce the boundaries.
+    assert collector.minimal_uncollected_subword(x2*x1**2) == (x2*x1).array_form
+    assert collector.collected_word(x2*x1**2) == x1**2*x3
+    assert collector.collected_word(x0*x2*x1**2*x3) == x0*x1**2
     for g in series[0].generate_dimino():
         exponents = collector.exponent_vector(g)
         reconstructed = series[0].identity
