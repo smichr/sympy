@@ -180,6 +180,9 @@ class Boolean(Basic):
         # override where necessary
         return self
 
+    def to_anf(self, deep=True):
+        return self
+
     def as_set(self) -> Set:
         """
         Rewrites Boolean expression in terms of real sets.
@@ -537,6 +540,18 @@ class BooleanFunction(Application, Boolean):
         return self._to_nnf(*self.args, simplify=simplify, form=form)
 
     def to_anf(self, deep=True):
+        from sympy.core.relational import Relational
+        if deep and self.has(Relational):
+            expr, undo = _abstract_relationals(self)
+            result = _to_anf(expr, deep=deep)
+            # Rebuilding an Xor with True must not introduce a Not.
+            if isinstance(result, Xor):
+                return Xor(*(a.xreplace(undo) for a in result.args),
+                           remove_true=False)
+            return result.xreplace(undo)
+        return _to_anf(self, deep=deep)
+
+    def _eval_to_anf(self, deep=True):
         return self._to_anf(*self.args, deep=deep)
 
     @classmethod
@@ -567,7 +582,7 @@ class BooleanFunction(Application, Boolean):
         for arg in args:
             if deep:
                 if not is_literal(arg) or isinstance(arg, Not):
-                    arg = arg.to_anf(deep=deep)
+                    arg = _to_anf(arg, deep=deep)
             new_args.append(arg)
         return cls(*new_args, remove_true=False)
 
@@ -757,7 +772,7 @@ class And(LatticeOp, BooleanFunction):
     def _eval_rewrite_as_Nor(self, *args, **kwargs):
         return Nor(*[Not(arg) for arg in self.args])
 
-    def to_anf(self, deep=True):
+    def _eval_to_anf(self, deep=True):
         if deep:
             result = And._to_anf(*self.args, deep=deep)
             return distribute_xor_over_and(result)
@@ -874,12 +889,12 @@ class Or(LatticeOp, BooleanFunction):
         return _apply_patternbased_simplification(rv, patterns,
                                                   kwargs['measure'], true)
 
-    def to_anf(self, deep=True):
+    def _eval_to_anf(self, deep=True):
         args = range(1, len(self.args) + 1)
         args = (combinations(self.args, j) for j in args)
         args = chain.from_iterable(args)  # powerset
         args = (And(*arg) for arg in args)
-        args = (to_anf(x, deep=deep) if deep else x for x in args)
+        args = (_to_anf(x, deep=deep) if deep else x for x in args)
         return Xor(*list(args), remove_true=False)
 
 
@@ -995,7 +1010,7 @@ class Not(BooleanFunction):
 
         raise ValueError("Illegal operator %s in expression" % func)
 
-    def to_anf(self, deep=True):
+    def _eval_to_anf(self, deep=True):
         return Xor._to_anf(true, self.args[0], deep=deep)
 
 
@@ -1313,7 +1328,7 @@ class Implies(BooleanFunction):
         a, b = self.args
         return Or._to_nnf(Not(a), b, simplify=simplify, form=form)
 
-    def to_anf(self, deep=True):
+    def _eval_to_anf(self, deep=True):
         a, b = self.args
         return Xor._to_anf(true, a, And(a, b), deep=deep)
 
@@ -1385,9 +1400,9 @@ class Equivalent(BooleanFunction):
         args.append(Or(Not(self.args[-1]), self.args[0]))
         return And._to_nnf(*args, simplify=simplify, form=form)
 
-    def to_anf(self, deep=True):
+    def _eval_to_anf(self, deep=True):
         a = And(*self.args)
-        b = And(*[to_anf(Not(arg), deep=False) for arg in self.args])
+        b = And(*[_to_anf(Not(arg), deep=False) for arg in self.args])
         b = distribute_xor_over_and(b)
         return Xor._to_anf(a, b, deep=deep)
 
@@ -1497,7 +1512,7 @@ class ITE(BooleanFunction):
         if [a, b, c] != args:
             return cls(a, b, c, evaluate=False)
 
-    def to_anf(self, deep=True):
+    def _eval_to_anf(self, deep=True):
         a, b, c = self.args
         return Xor._to_anf(c, And(a, b), And(a, c), deep=deep)
 
@@ -1677,6 +1692,10 @@ def to_anf(expr, deep=True):
     The exclusive disjunction can only contain true, variables
     or conjunction of variables. No negations are permitted.
 
+    Relational expressions are treated as indivisible Boolean propositions.
+    Equivalent and complementary relational predicates are identified before
+    deep conversion; this does not perform general relational simplification.
+
     If ``deep`` is ``False``, arguments of the boolean
     expression are considered variables, i.e. only the
     top-level expression is converted to ANF.
@@ -1695,9 +1714,16 @@ def to_anf(expr, deep=True):
 
     """
     expr = sympify(expr)
+    if isinstance(expr, BooleanFunction):
+        return expr.to_anf(deep=deep)
+    return _to_anf(expr, deep=deep)
 
+
+def _to_anf(expr, deep=True):
     if is_anf(expr):
         return expr
+    if isinstance(expr, BooleanFunction):
+        return expr._eval_to_anf(deep=deep)
     return expr.to_anf(deep=deep)
 
 
@@ -1855,7 +1881,7 @@ def is_anf(expr):
 
     if isinstance(expr, And):
         for arg in expr.args:
-            if not arg.is_Symbol:
+            if not (arg.is_Symbol or arg.is_Relational):
                 return False
         return True
 
@@ -1863,7 +1889,7 @@ def is_anf(expr):
         for arg in expr.args:
             if isinstance(arg, And):
                 for a in arg.args:
-                    if not a.is_Symbol:
+                    if not (a.is_Symbol or a.is_Relational):
                         return False
             elif is_literal(arg):
                 if isinstance(arg, Not):
@@ -2046,7 +2072,8 @@ def is_literal(expr):
 
     if isinstance(expr, Not):
         return is_literal(expr.args[0])
-    elif expr in (True, False) or isinstance(expr, AppliedPredicate) or expr.is_Atom:
+    elif (expr in (True, False) or isinstance(expr, AppliedPredicate)
+            or expr.is_Atom or expr.is_Relational):
         return True
     elif not isinstance(expr, BooleanFunction) and all(
             (isinstance(expr, AppliedPredicate) or a.is_Atom) for a in expr.args):
@@ -2811,6 +2838,23 @@ def bool_monomial(k, variables):
         k = ibin(k, len(variables))
     variables = tuple(map(sympify, variables))
     return _convert_to_varsANF(k, variables)
+
+
+def _abstract_relationals(expr):
+    """Replace relational predicates by symbols, sharing complements."""
+    from sympy.core.symbol import Dummy
+    repl, undo, seen = {}, {}, {}
+    for p in ordered(_find_predicates(expr)):
+        if not p.is_Relational:
+            continue
+        c = p.canonical
+        if c not in seen:
+            d = Dummy()
+            seen[c] = d
+            seen[p.negated.canonical] = Not(d)
+            undo[d] = p
+        repl[p] = seen[c]
+    return expr.xreplace(repl), undo
 
 
 def _find_predicates(expr):
