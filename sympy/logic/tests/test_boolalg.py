@@ -632,6 +632,32 @@ def test_to_int_repr():
            sorted_recursive([[1, 2], [3, -1]])
 
 
+def test_anf_relationals():
+    p, q = y < 0, y + z > 0
+    expr = ITE(x, p, q)
+    expected = Xor(q, x & p, x & q, remove_true=False)
+
+    def check(e, expected):
+        result = to_anf(e)
+        assert result == expected
+        assert e.to_anf() == result
+        assert is_anf(result)
+        assert to_anf(result) == result
+
+    check(expr, expected)
+    check(to_nnf(expr), expected)
+    check(Not(expr), Xor(true, *expected.args, remove_true=False))
+    check(ITE(x, p, p.negated), x ^ p.negated)
+    check(q, q)
+    check(x & q, x & q)
+    check(ITE(x, Lt(y, z), Lt(y, z).reversed), Lt(y, z).reversed)
+    assert to_anf(ITE(x | y, p, q), deep=False) == (
+        q ^ ((x | y) & p) ^ ((x | y) & q))
+    assert is_cnf(x | q)
+    assert is_dnf(x & q)
+    assert is_nnf(x | q)
+
+
 def test_is_anf():
     x, y = symbols('x,y')
     assert is_anf(true) is True
@@ -730,7 +756,7 @@ def test_is_literal():
     assert is_literal(Or(A, B)) is False
     assert is_literal(And(Q.zero(A), Q.zero(B))) is False
     assert is_literal(x < 3)
-    assert not is_literal(x + y < 3)
+    assert is_literal(x + y < 3)
 
 
 def test_operators():
