@@ -20,7 +20,7 @@ def masks(keys):
     return groups
 
 
-def match(a, b, *, ordering='fewest', stats=None, limit=None):
+def match(a, b, *, ordering='fewest', stats=None, limit=None, propagate=False):
     """Return (rows, cols) with a[i][j] == b[rows[i]][cols[j]], or None."""
     a, b = tuple(map(tuple, a)), tuple(map(tuple, b))
     if not a or not b or not a[0] or not b[0]:
@@ -48,6 +48,9 @@ def match(a, b, *, ordering='fewest', stats=None, limit=None):
                          list(ar.values()), ordering)
     if stats is not None:
         stats['ordering_time'] = perf_counter() - t
+    if propagate:
+        return _propagating_match(a, b, ac, bc, ca, cb, blocks, ah, bh, order,
+                                  stats, limit)
     cols = [None]*n
     calls = 0
 
@@ -96,6 +99,108 @@ def match(a, b, *, ordering='fewest', stats=None, limit=None):
             u ^= x
             v ^= y
     return tuple(rows), tuple(cols)
+
+
+def _propagating_match(a, b, ac, bc, ca, cb, blocks, ah, bh, order,
+                       stats, limit):
+    """Refine opposite cells from each newly established singleton pair."""
+    am, bm = masks(ah), masks(bh)
+    columns = [(u, bm[h]) for h, u in am.items()]
+    ra, rb = list(map(masks, a)), list(map(masks, b))
+    calls = 0
+    if stats is not None:
+        stats.setdefault('propagated', 0)
+
+    def split(cells, ma, mb):
+        if ma.keys() != mb.keys():
+            return None
+        result = []
+        for u, v in cells:
+            for value, mask in ma.items():
+                x, y = u & mask, v & mb[value]
+                if x.bit_count() != y.bit_count():
+                    return None
+                if x:
+                    result.append((x, y))
+        return result
+
+    def propagate(rows, cols, done_r, done_c):
+        while True:
+            for u, v in cols:
+                if not (u & (u-1) or u & done_c):
+                    done_c |= u
+                    if stats is not None:
+                        stats['propagated'] += 1
+                    rows = split(rows, ca[u.bit_length()-1], cb[v.bit_length()-1])
+                    if rows is None:
+                        return None
+                    break
+            else:
+                for u, v in rows:
+                    if not (u & (u-1) or u & done_r):
+                        done_r |= u
+                        if stats is not None:
+                            stats['propagated'] += 1
+                        cols = split(cols, ra[u.bit_length()-1], rb[v.bit_length()-1])
+                        if cols is None:
+                            return None
+                        break
+                else:
+                    return rows, cols, done_r, done_c
+
+    def search(rows, cols, done_r, done_c, depth):
+        nonlocal calls
+        if limit is not None and calls >= limit:
+            raise SearchLimit
+        calls += 1
+        if stats is not None:
+            stats['depth'][depth] += 1
+        state = propagate(rows, cols, done_r, done_c)
+        if state is None:
+            return None
+        rows, cols, done_r, done_c = state
+        # All singleton rows have been propagated, so remaining column
+        # cells contain identical columns. The converse also holds.
+        if done_r.bit_count() == len(a) or done_c.bit_count() == len(ac):
+            return rows, cols
+        for i in order:
+            bit = 1 << i
+            if not bit & done_c:
+                break
+        for k, (u, v) in enumerate(cols):
+            if bit & u:
+                break
+        seen = set()
+        rest = v
+        while rest:
+            target = rest & -rest
+            rest ^= target
+            j = target.bit_length()-1
+            if bc[j] in seen:
+                continue
+            seen.add(bc[j])
+            if stats is not None:
+                stats['attempts'] += 1
+            new = cols[:k] + [(bit, target), (u ^ bit, v ^ target)] + cols[k+1:]
+            result = search(rows, new, done_r, done_c, depth+1)
+            if result is not None:
+                return result
+        return None
+
+    def pairing(cells, n):
+        result = [None]*n
+        for u, v in cells:
+            while u:
+                x, y = u & -u, v & -v
+                result[x.bit_length()-1] = y.bit_length()-1
+                u ^= x
+                v ^= y
+        return tuple(result)
+
+    result = search(blocks, columns, 0, 0, 0)
+    if result is not None:
+        rows, cols = result
+        return pairing(rows, len(a)), pairing(cols, len(ac))
 
 
 class SearchLimit(Exception):
@@ -159,7 +264,7 @@ def signature(a):
     return (histogram(map(histogram, a)), histogram(map(histogram, zip(*a))))
 
 
-def experiment(m, n, alphabet, rng):
+def experiment(m, n, alphabet, rng, **options):
     reps = set()
     for flat in product(alphabet, repeat=m*n):
         a = tuple(flat[i:i+n] for i in range(0, m*n, n))
@@ -173,7 +278,7 @@ def experiment(m, n, alphabet, rng):
     for cases, equivalent in ((pairs, True), (negatives, False)):
         t = perf_counter()
         for a, b in cases:
-            result = match(a, b)
+            result = match(a, b, **options)
             assert (result is not None) == equivalent
             if equivalent:
                 verify(a, b, result)
@@ -188,7 +293,7 @@ def cycle(n, split=False):
         for j in range(n)) for i in range(n))
 
 
-def ordering_experiment():
+def ordering_experiment(propagation=False):
     rng = Random(0)
     cases = []
     for n in (12, 16, 20, 24):
@@ -219,13 +324,18 @@ def ordering_experiment():
     cases.append(('anf-positive', a, permute(a, rng), True))
     a = tuple(tuple((i//2 + j//2) % 3 for j in range(12)) for i in range(12))
     cases.append(('duplicates-positive', a, permute(a, rng), True))
-    print('case strategy status calls attempts ordering_ms total_ms depth')
+    if propagation:
+        modes = [(s, p) for s in ('fewest', 'overlap') for p in (False, True)]
+    else:
+        modes = [(s, False) for s in ('natural', 'fewest', 'random', 'overlap', 'split')]
+    print('case strategy status calls attempts ordering_ms total_ms depth propagated')
     for name, a, b, expected in cases:
-        for strategy in ('natural', 'fewest', 'random', 'overlap', 'split'):
-            stats = dict(depth=Counter(), attempts=0, ordering_time=0.)
+        for strategy, propagate in modes:
+            stats = dict(depth=Counter(), attempts=0, ordering_time=0., propagated=0)
             t = perf_counter()
             try:
-                result = match(a, b, ordering=strategy, stats=stats, limit=50000)
+                result = match(a, b, ordering=strategy, stats=stats, limit=50000,
+                               propagate=propagate)
             except SearchLimit:
                 status = 'cutoff'
             else:
@@ -235,9 +345,11 @@ def ordering_experiment():
                 status = 'match' if expected else 'reject'
             elapsed = perf_counter() - t
             d = stats['depth']
-            print(name, strategy, status, sum(d.values()), stats['attempts'],
+            label = strategy + ('+propagate' if propagate else '')
+            print(name, label, status, sum(d.values()), stats['attempts'],
                   round(stats['ordering_time']*1000, 3), round(elapsed*1000, 3),
-                  ','.join(str(d[k]) for k in range(max(d, default=-1)+1)), flush=True)
+                  ','.join(str(d[k]) for k in range(max(d, default=-1)+1)),
+                  stats['propagated'], flush=True)
 
 
 if __name__ == '__main__':
@@ -246,16 +358,21 @@ if __name__ == '__main__':
     if '--ordering' in sys.argv:
         ordering_experiment()
         sys.exit()
+    if '--propagation' in sys.argv:
+        ordering_experiment(propagation=True)
+        sys.exit()
+    options = (dict(propagate=True, ordering='overlap')
+               if '--check-propagation' in sys.argv else {})
     rng = Random(0)
     for m, n, s in [(3, 3, 2), (3, 3, 3), (4, 4, 2)]:
-        experiment(m, n, range(s), rng)
+        experiment(m, n, range(s), rng, **options)
     for _ in range(400):
         m, n = rng.randint(1, 5), rng.randint(1, 5)
         a = tuple(tuple(rng.choice((-1, 0, 1)) for j in range(n))
                   for i in range(m))
         b = permute(a, rng) if rng.randrange(2) else tuple(
             tuple(rng.choice((-1, 0, 1)) for j in range(n)) for i in range(m))
-        result = match(a, b)
+        result = match(a, b, **options)
         assert (result is not None) == (reference(a) == reference(b))
         if result is not None:
             verify(a, b, result)
@@ -263,5 +380,5 @@ if __name__ == '__main__':
     for n in (6, 8, 12, 20, 40):
         a, b = cycle(n), cycle(n, split=True)
         t = perf_counter()
-        assert match(a, b) is None
+        assert match(a, b, **options) is None
         print('cycle', n, perf_counter() - t, flush=True)
