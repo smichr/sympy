@@ -10,7 +10,7 @@ from timeit import repeat
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from sympy import Expr, Poly, S, sin, symbols, sympify
+from sympy import Expr, Mul, Poly, S, sin, symbols, sympify
 from sympy.core.sorting import ordered
 from sympy.core.exprtools import _decompose_exprs, gcd_terms
 
@@ -57,8 +57,46 @@ def leading_match(contenders, polys, gen):
     return None
 
 
-def probe(expr, gen, *, retry=gcd_terms, lex=None, trace=None):
-    """Try lex='before' or 'after' to break degree ties around one GCD retry."""
+def power_degree(terms, polys, gen, best):
+    """Resolve a tie between two powers over QQ using the smaller bases."""
+    (ca, a), (cb, b) = terms
+    if len(a) != 1 or len(b) != 1:
+        return None
+    f, (n, _) = next(iter(a.items()))
+    g, (m, _) = next(iter(b.items()))
+    if m < n:
+        f, g, n, m = g, f, m, n
+    if n < 2 or not best:
+        return None
+    # x**(k*n) already arrived as one run. Only regroup a bare symbol.
+    if m != n:
+        if not g.is_Symbol or m % n:
+            return None
+        g = g**(m//n)
+    c, d = Mul(*ca), Mul(*cb)
+    if abs(c) != abs(d):
+        return None
+
+    p = polys[f] if f in polys else Poly(f)
+    q = polys[g] if g in polys else Poly(g)
+    if c == d:
+        if n % 2 == 0:
+            return S(best)
+        q = -q
+
+    # For odd n only f - g can lose degree. For even n either f - g
+    # or f + g can, but not both. All other factors retain full degree.
+    degree = best//n
+    delta = p.sub(q)
+    if n % 2 == 0 and not delta.is_zero and delta.degree(gen) == degree:
+        delta = p.add(q)
+    if delta.is_zero:
+        return S.NegativeInfinity
+    return S(best - degree + delta.degree(gen))
+
+
+def probe(expr, gen, *, retry=gcd_terms, lex=None, power=False, trace=None):
+    """Try lex and optional power reduction before or after one GCD retry."""
     expr = sympify(expr)
     if not (isinstance(expr, Expr) and gen.is_Symbol and gen.is_commutative
             and expr.is_commutative):
@@ -102,7 +140,7 @@ def probe(expr, gen, *, retry=gcd_terms, lex=None, trace=None):
 
     if len(contenders) == 1:
         return S(best)
-    stages = ('gcd', 'lex') if lex == 'after' else ('lex', 'gcd')
+    stages = ('gcd', 'lex', 'power') if lex == 'after' else ('lex', 'power', 'gcd')
     for stage in stages:
         if stage == 'lex' and lex:
             reason = leading_match(contenders, polys, gen)
@@ -110,12 +148,19 @@ def probe(expr, gen, *, retry=gcd_terms, lex=None, trace=None):
                 if trace is not None:
                     trace.append(reason)
                 return S(best)
+        if stage == 'power' and power and len(terms) == 2:
+            answer = power_degree(terms, polys, gen, best)
+            if answer is not None:
+                if trace is not None:
+                    trace.append('power')
+                return answer
         if stage == 'gcd' and retry is not None:
             if trace is not None:
                 trace.append('gcd')
             reduced = retry(expr)
             if reduced != expr:
-                d = probe(reduced, gen, retry=None, lex=lex, trace=trace)
+                d = probe(reduced, gen, retry=None, lex=lex,
+                          power=power, trace=trace)
                 if d is not None:
                     return d
     return None
@@ -138,6 +183,22 @@ def check(x, y):
     assert probe(0, x) == S.NegativeInfinity
 
     z = symbols('z')
+    # Compare only the two full terms. Lower terms may become dominant.
+    def test_power(f):
+        return probe(f, x, lex='before', retry=None, power=True)
+
+    assert test_power(a - x**n) == n - 1
+    assert test_power((x**100 + 1)**n - x**(100*n)) == 100*(n - 1)
+    assert test_power((x + 1)**n - (1 - x)**n) == n - 1
+    assert test_power((1 - x)**(n + 1) + x**(n + 1)) == n
+    assert test_power((x + y**2)**3 - (x + y)**3) == 2
+    assert test_power(((y + 1)*x + 1)**3 - (y*x + 1)**3) is None
+    assert test_power((x*y + x + 1)**3 - (x*y + 1)**3) == 3
+    assert test_power(a - x**n - n*x**(n - 1)) is None
+    assert test_power(a - 2*x**n) is None
+    assert test_power((x + 1)**n - (x - 1)**(n - 1)*x) is None
+    assert test_power((x + 1)**n - (-x - 1)**n) == S.NegativeInfinity
+
     for mode in ('before', 'after'):
         for f, g, expected in [
             (y**2*(x - 1)**n - (x + y)**n, x, n),
@@ -186,12 +247,14 @@ strategies = {
     'lex only': dict(lex='before', retry=None),
     'lex first': dict(lex='before'),
     'gcd first': dict(lex='after'),
+    'lex+power': dict(lex='before', power=True, retry=None),
+    'all': dict(lex='before', power=True),
 }
 
 
 def compare(cases):
     expected = [Poly(f, gen).degree() for f, gen in cases]
-    print('strategy    solved   lex  sign  gcd calls  batch ms')
+    print('strategy    solved   lex  sign  power  gcd calls  batch ms')
     for name, options in strategies.items():
         hits = 0
         trace = []
@@ -207,7 +270,7 @@ def compare(cases):
 
         ms = min(repeat(batch, number=1, repeat=3))*1000
         print(f"{name:10} {hits:7} {trace.count('lex'):5} {trace.count('sign'):5}"
-              f" {trace.count('gcd'):10} {ms:9.1f}")
+              f" {trace.count('power'):6} {trace.count('gcd'):10} {ms:9.1f}")
 
 
 def bench(x, y):
@@ -219,7 +282,8 @@ def bench(x, y):
                         ('unique monomial', y**2*a - (x + y)**n),
                         ('same sign', a + (x + y)**n),
                         ('common factor', x*a - (x + 1)**(n + 1)),
-                        ('unresolved tie', a - x**n)]:
+                        ('difference', a - x**n),
+                        ('deep cancellation', (x**100 + 1)**n - x**(100*n))]:
             times = []
             for options in strategies.values():
                 def run(f=f, options=options):
