@@ -21,8 +21,12 @@ def masks(keys):
 
 
 def match(a, b, *, ordering='fewest', stats=None, limit=None,
-          propagate=False, refine=False, incremental=False):
+          propagate=False, refine=False, incremental=False, branching='static'):
     """Return (rows, cols) with a[i][j] == b[rows[i]][cols[j]], or None."""
+    if branching not in ('static', 'column', 'both'):
+        raise ValueError(branching)
+    if branching != 'static' and not incremental:
+        raise ValueError('dynamic branching requires incremental refinement')
     if sum(map(bool, (propagate, refine, incremental))) > 1:
         raise ValueError('choose one refinement mode')
     a, b = tuple(map(tuple, a)), tuple(map(tuple, b))
@@ -47,13 +51,14 @@ def match(a, b, *, ordering='fewest', stats=None, limit=None,
         candidates[h].append(j)
     ca, cb = list(map(masks, ac)), list(map(masks, bc))
     t = perf_counter()
-    order = column_order(ac, ca, [len(candidates[h]) for h in ah],
-                         list(ar.values()), ordering)
+    order = (column_order(ac, ca, [len(candidates[h]) for h in ah],
+                          list(ar.values()), ordering)
+             if branching == 'static' else None)
     if stats is not None:
         stats['ordering_time'] = perf_counter() - t
     if incremental:
         return _incremental_match(a, b, ac, bc, ca, cb, blocks, ah, bh, order,
-                                  stats, limit)
+                                  stats, limit, branching)
     if refine:
         return _refining_match(a, b, ac, bc, ca, cb, blocks, ah, bh, order,
                                stats, limit)
@@ -312,7 +317,7 @@ def _refining_match(a, b, ac, bc, ca, cb, blocks, ah, bh, order,
 
 
 def _incremental_match(a, b, ac, bc, ca, cb, blocks, ah, bh, order,
-                       stats, limit):
+                       stats, limit, branching):
     """Refine only pending splitters, omitting a derivable largest child."""
     am, bm = masks(ah), masks(bh)
     columns = [(u, bm[h]) for h, u in am.items()]
@@ -413,24 +418,38 @@ def _incremental_match(a, b, ac, bc, ca, cb, blocks, ah, bh, order,
         rows, cols = state
         if len(rows) == len(a) or len(cols) == len(ac):
             return rows, cols
-        unresolved = {i: k for k, (u, v) in enumerate(cols) if u & (u-1)
-                      for i in range(len(ac)) if u & (1 << i)}
-        i = next(i for i in order if i in unresolved)
-        k = unresolved[i]
-        u, v = cols[k]
-        bit = 1 << i
+        if branching == 'static':
+            axis = 1
+            unresolved = {i: k for k, (u, v) in enumerate(cols) if u & (u-1)
+                          for i in range(len(ac)) if u & (1 << i)}
+            i = next(i for i in order if i in unresolved)
+            k = unresolved[i]
+            bit = 1 << i
+        else:
+            axes = (1,) if branching == 'column' else (0, 1)
+            _, _, axis, k = min(
+                (u.bit_count(), (len(ac), len(a))[axis], axis, k)
+                for axis in axes for k, (u, v) in enumerate((rows, cols)[axis])
+                if u & (u-1))
+            u, v = (rows, cols)[axis][k]
+            bit = u & -u
+        cells = (rows, cols)[axis]
+        u, v = cells[k]
+        vectors = (b, bc)[axis]
         seen = set()
         rest = v
         while rest:
             target = rest & -rest
             rest ^= target
             j = target.bit_length()-1
-            if bc[j] in seen:
+            if vectors[j] in seen:
                 continue
-            seen.add(bc[j])
+            seen.add(vectors[j])
             count('attempts')
-            new = cols[:k] + [(bit, target), (u ^ bit, v ^ target)] + cols[k+1:]
-            result = search(rows, new, [(1, bit, target)], depth+1)
+            count('row_guesses' if axis == 0 else 'col_guesses')
+            new = cells[:k] + [(bit, target), (u ^ bit, v ^ target)] + cells[k+1:]
+            r, c = (new, cols) if axis == 0 else (rows, new)
+            result = search(r, c, [(axis, bit, target)], depth+1)
             if result is not None:
                 return result
         return None
@@ -632,7 +651,11 @@ if __name__ == '__main__':
     if '--incremental' in sys.argv:
         ordering_experiment(incremental=True)
         sys.exit()
-    if '--check-incremental' in sys.argv:
+    if '--check-both' in sys.argv:
+        options = dict(incremental=True, branching='both')
+    elif '--check-column' in sys.argv:
+        options = dict(incremental=True, branching='column')
+    elif '--check-incremental' in sys.argv:
         options = dict(incremental=True, ordering='fewest')
     elif '--check-refinement' in sys.argv:
         options = dict(refine=True, ordering='overlap')
