@@ -159,6 +159,15 @@ def probe(expr, gen, *, retry=gcd_terms, lex=None, power=False, trace=None):
                     trace.append('power')
                 return answer
         if stage == 'gcd' and retry is not None:
+            # Include lower-degree terms: gcd_terms acts on the whole sum.
+            it = iter(terms)
+            common = set(next(it)[1])
+            for _, powers in it:
+                common.intersection_update(powers)
+                if not common:
+                    break
+            if not common:
+                continue
             if trace is not None:
                 trace.append('gcd')
             reduced = retry(expr)
@@ -175,7 +184,14 @@ def check(x, y):
     a = (x + 1)**n
     assert probe(x*a, x) == n + 1
     assert probe(x*a - (x + 1)**(n + 1), x, retry=None) is None
-    assert probe(x*a - (x + 1)**(n + 1), x) == n
+    trace = []
+    assert probe(x*a - (x + 1)**(n + 1), x, trace=trace) == n
+    assert trace == ['gcd']
+    trace.clear()
+    assert probe(x*a - (x + 1)**(n + 1) + 1, x, trace=trace) is None
+    assert not trace
+    assert probe(a - x**n, x, lex='after', power=True, trace=trace) == n - 1
+    assert trace == ['power']
     assert probe(a - x**n, x) is None
     assert probe((x + y)**n, x) == n
     assert probe((x + y)**n, y) == n
