@@ -20,8 +20,11 @@ def masks(keys):
     return groups
 
 
-def match(a, b, *, ordering='fewest', stats=None, limit=None, propagate=False):
+def match(a, b, *, ordering='fewest', stats=None, limit=None,
+          propagate=False, refine=False):
     """Return (rows, cols) with a[i][j] == b[rows[i]][cols[j]], or None."""
+    if propagate and refine:
+        raise ValueError('choose singleton propagation or full refinement')
     a, b = tuple(map(tuple, a)), tuple(map(tuple, b))
     if not a or not b or not a[0] or not b[0]:
         raise ValueError('expected nonempty matrices')
@@ -48,6 +51,9 @@ def match(a, b, *, ordering='fewest', stats=None, limit=None, propagate=False):
                          list(ar.values()), ordering)
     if stats is not None:
         stats['ordering_time'] = perf_counter() - t
+    if refine:
+        return _refining_match(a, b, ac, bc, ca, cb, blocks, ah, bh, order,
+                               stats, limit)
     if propagate:
         return _propagating_match(a, b, ac, bc, ca, cb, blocks, ah, bh, order,
                                   stats, limit)
@@ -78,6 +84,8 @@ def match(a, b, *, ordering='fewest', stats=None, limit=None, propagate=False):
             for u, v, value in parts:
                 w = v & cb[j][value]
                 if u.bit_count() != w.bit_count():
+                    if stats is not None:
+                        stats['early_rejects'] = stats.get('early_rejects', 0) + 1
                     break
                 if u:
                     new.append((u, w))
@@ -157,6 +165,8 @@ def _propagating_match(a, b, ac, bc, ca, cb, blocks, ah, bh, order,
             stats['depth'][depth] += 1
         state = propagate(rows, cols, done_r, done_c)
         if state is None:
+            if stats is not None:
+                stats['refine_rejects'] = stats.get('refine_rejects', 0) + 1
             return None
         rows, cols, done_r, done_c = state
         # All singleton rows have been propagated, so remaining column
@@ -198,6 +208,99 @@ def _propagating_match(a, b, ac, bc, ca, cb, blocks, ah, bh, order,
         return tuple(result)
 
     result = search(blocks, columns, 0, 0, 0)
+    if result is not None:
+        rows, cols = result
+        return pairing(rows, len(a)), pairing(cols, len(ac))
+
+
+def _refining_match(a, b, ac, bc, ca, cb, blocks, ah, bh, order,
+                    stats, limit):
+    """Refine paired partitions by entry histograms until stable."""
+    am, bm = masks(ah), masks(bh)
+    columns = [(u, bm[h]) for h, u in am.items()]
+    ra, rb = list(map(masks, a)), list(map(masks, b))
+    calls = 0
+
+    def signature(i, entries, splitters):
+        return tuple(frozenset((value, count) for value, mask in entries[i].items()
+                               if (count := (mask & cell).bit_count()))
+                     for cell in splitters)
+
+    def refine(cells, splitters, ma, mb):
+        if stats is not None:
+            stats['refinements'] = stats.get('refinements', 0) + 1
+        left, right = zip(*splitters)
+        result = []
+        for u, v in cells:
+            groups = []
+            for bits, entries, split in ((u, ma, left), (v, mb, right)):
+                g = defaultdict(int)
+                while bits:
+                    bit = bits & -bits
+                    bits ^= bit
+                    key = signature(bit.bit_length()-1, entries, split)
+                    g[key] |= bit
+                groups.append(g)
+            x, y = groups
+            if x.keys() != y.keys() or any(
+                    bits.bit_count() != y[key].bit_count() for key, bits in x.items()):
+                return None
+            result.extend((bits, y[key]) for key, bits in x.items())
+        return result
+
+    def search(rows, cols, depth):
+        nonlocal calls
+        if limit is not None and calls >= limit:
+            raise SearchLimit
+        calls += 1
+        if stats is not None:
+            stats['depth'][depth] += 1
+        while True:
+            size = len(rows), len(cols)
+            rows = refine(rows, cols, ra, rb)
+            if rows is not None:
+                cols = refine(cols, rows, ca, cb)
+            if rows is None or cols is None:
+                if stats is not None:
+                    stats['refine_rejects'] = stats.get('refine_rejects', 0) + 1
+                return None
+            if size == (len(rows), len(cols)):
+                if len(rows) == len(a) or len(cols) == len(ac):
+                    return rows, cols
+                break
+        unresolved = {i: k for k, (u, v) in enumerate(cols) if u & (u-1)
+                      for i in range(len(ac)) if u & (1 << i)}
+        i = next(i for i in order if i in unresolved)
+        k = unresolved[i]
+        u, v = cols[k]
+        bit = 1 << i
+        seen = set()
+        while v:
+            target = v & -v
+            v ^= target
+            j = target.bit_length()-1
+            if bc[j] in seen:
+                continue
+            seen.add(bc[j])
+            if stats is not None:
+                stats['attempts'] += 1
+            new = cols[:k] + [(bit, target), (u ^ bit, cols[k][1] ^ target)] + cols[k+1:]
+            result = search(rows, new, depth+1)
+            if result is not None:
+                return result
+        return None
+
+    def pairing(cells, n):
+        result = [None]*n
+        for u, v in cells:
+            while u:
+                x, y = u & -u, v & -v
+                result[x.bit_length()-1] = y.bit_length()-1
+                u ^= x
+                v ^= y
+        return tuple(result)
+
+    result = search(blocks, columns, 0)
     if result is not None:
         rows, cols = result
         return pairing(rows, len(a)), pairing(cols, len(ac))
@@ -293,7 +396,7 @@ def cycle(n, split=False):
         for j in range(n)) for i in range(n))
 
 
-def ordering_experiment(propagation=False):
+def ordering_experiment(propagation=False, refinement=False):
     rng = Random(0)
     cases = []
     for n in (12, 16, 20, 24):
@@ -324,18 +427,23 @@ def ordering_experiment(propagation=False):
     cases.append(('anf-positive', a, permute(a, rng), True))
     a = tuple(tuple((i//2 + j//2) % 3 for j in range(12)) for i in range(12))
     cases.append(('duplicates-positive', a, permute(a, rng), True))
-    if propagation:
-        modes = [(s, p) for s in ('fewest', 'overlap') for p in (False, True)]
+    if refinement:
+        modes = [(s, p) for s in ('fewest', 'overlap')
+                 for p in ('none', 'singleton', 'full')]
+    elif propagation:
+        modes = [(s, p) for s in ('fewest', 'overlap')
+                 for p in ('none', 'singleton')]
     else:
-        modes = [(s, False) for s in ('natural', 'fewest', 'random', 'overlap', 'split')]
-    print('case strategy status calls attempts ordering_ms total_ms depth propagated')
+        modes = [(s, 'none') for s in ('natural', 'fewest', 'random', 'overlap', 'split')]
+    print('case strategy status calls attempts ordering_ms total_ms depth '
+          'propagated refinements early_rejects refine_rejects')
     for name, a, b, expected in cases:
-        for strategy, propagate in modes:
+        for strategy, mode in modes:
             stats = dict(depth=Counter(), attempts=0, ordering_time=0., propagated=0)
             t = perf_counter()
             try:
                 result = match(a, b, ordering=strategy, stats=stats, limit=50000,
-                               propagate=propagate)
+                               propagate=mode == 'singleton', refine=mode == 'full')
             except SearchLimit:
                 status = 'cutoff'
             else:
@@ -345,11 +453,13 @@ def ordering_experiment(propagation=False):
                 status = 'match' if expected else 'reject'
             elapsed = perf_counter() - t
             d = stats['depth']
-            label = strategy + ('+propagate' if propagate else '')
+            label = strategy + {'none': '', 'singleton': '+propagate', 'full': '+refine'}[mode]
             print(name, label, status, sum(d.values()), stats['attempts'],
                   round(stats['ordering_time']*1000, 3), round(elapsed*1000, 3),
                   ','.join(str(d[k]) for k in range(max(d, default=-1)+1)),
-                  stats['propagated'], flush=True)
+                  stats['propagated'], stats.get('refinements', 0),
+                  stats.get('early_rejects', 0), stats.get('refine_rejects', 0),
+                  flush=True)
 
 
 if __name__ == '__main__':
@@ -361,8 +471,15 @@ if __name__ == '__main__':
     if '--propagation' in sys.argv:
         ordering_experiment(propagation=True)
         sys.exit()
-    options = (dict(propagate=True, ordering='overlap')
-               if '--check-propagation' in sys.argv else {})
+    if '--refinement' in sys.argv:
+        ordering_experiment(refinement=True)
+        sys.exit()
+    if '--check-refinement' in sys.argv:
+        options = dict(refine=True, ordering='overlap')
+    elif '--check-propagation' in sys.argv:
+        options = dict(propagate=True, ordering='overlap')
+    else:
+        options = {}
     rng = Random(0)
     for m, n, s in [(3, 3, 2), (3, 3, 3), (4, 4, 2)]:
         experiment(m, n, range(s), rng, **options)
