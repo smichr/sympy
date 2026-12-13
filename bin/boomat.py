@@ -21,10 +21,10 @@ def masks(keys):
 
 
 def match(a, b, *, ordering='fewest', stats=None, limit=None,
-          propagate=False, refine=False):
+          propagate=False, refine=False, incremental=False):
     """Return (rows, cols) with a[i][j] == b[rows[i]][cols[j]], or None."""
-    if propagate and refine:
-        raise ValueError('choose singleton propagation or full refinement')
+    if sum(map(bool, (propagate, refine, incremental))) > 1:
+        raise ValueError('choose one refinement mode')
     a, b = tuple(map(tuple, a)), tuple(map(tuple, b))
     if not a or not b or not a[0] or not b[0]:
         raise ValueError('expected nonempty matrices')
@@ -51,6 +51,9 @@ def match(a, b, *, ordering='fewest', stats=None, limit=None,
                          list(ar.values()), ordering)
     if stats is not None:
         stats['ordering_time'] = perf_counter() - t
+    if incremental:
+        return _incremental_match(a, b, ac, bc, ca, cb, blocks, ah, bh, order,
+                                  stats, limit)
     if refine:
         return _refining_match(a, b, ac, bc, ca, cb, blocks, ah, bh, order,
                                stats, limit)
@@ -222,6 +225,8 @@ def _refining_match(a, b, ac, bc, ca, cb, blocks, ah, bh, order,
     calls = 0
 
     def signature(i, entries, splitters):
+        if stats is not None:
+            stats['histograms'] = stats.get('histograms', 0) + len(splitters)
         return tuple(frozenset((value, count) for value, mask in entries[i].items()
                                if (count := (mask & cell).bit_count()))
                      for cell in splitters)
@@ -301,6 +306,149 @@ def _refining_match(a, b, ac, bc, ca, cb, blocks, ah, bh, order,
         return tuple(result)
 
     result = search(blocks, columns, 0)
+    if result is not None:
+        rows, cols = result
+        return pairing(rows, len(a)), pairing(cols, len(ac))
+
+
+def _incremental_match(a, b, ac, bc, ca, cb, blocks, ah, bh, order,
+                       stats, limit):
+    """Refine only pending splitters, omitting a derivable largest child."""
+    am, bm = masks(ah), masks(bh)
+    columns = [(u, bm[h]) for h, u in am.items()]
+    entries = ((list(map(masks, a)), list(map(masks, b))), (ca, cb))
+    values = set().union(*(r.keys() for r in entries[0][0]))
+    binary = len(values) == 2
+    value = next(iter(values)) if binary else None
+    calls = 0
+
+    def count(key, n=1):
+        if stats is not None:
+            stats[key] = stats.get(key, 0) + n
+
+    def smaller(cells):
+        k = max(range(len(cells)), key=lambda k: cells[k][0].bit_count())
+        return cells[:k] + cells[k+1:]
+
+    def groups(bits, entries, splitter):
+        result = defaultdict(int)
+        count('histograms', bits.bit_count())
+        while bits:
+            bit = bits & -bits
+            bits ^= bit
+            m = entries[bit.bit_length()-1]
+            if binary:
+                key = (m.get(value, 0) & splitter).bit_count()
+            else:
+                key = frozenset((v, n) for v, mask in m.items()
+                                if (n := (mask & splitter).bit_count()))
+            result[key] |= bit
+        return result
+
+    def refine(rows, cols, work):
+        cells = [rows, cols]
+        pending = set(work)
+        while work:
+            item = work.pop()
+            if item not in pending:
+                continue
+            pending.remove(item)
+            axis, x, y = item
+            other = 1-axis
+            count('refinements')
+            singleton = not x & (x-1)
+            if singleton:
+                ma = entries[axis][0][x.bit_length()-1]
+                mb = entries[axis][1][y.bit_length()-1]
+                if ma.keys() != mb.keys():
+                    return None
+                count('propagated')
+            else:
+                ma, mb = entries[other]
+            new = []
+            for u, v in cells[other]:
+                if singleton:
+                    children = []
+                    for key, mask in ma.items():
+                        count('mask_checks')
+                        p, q = u & mask, v & mb[key]
+                        if p.bit_count() != q.bit_count():
+                            return None
+                        if p:
+                            children.append((p, q))
+                else:
+                    g, h = groups(u, ma, x), groups(v, mb, y)
+                    if g.keys() != h.keys() or any(
+                            p.bit_count() != h[key].bit_count() for key, p in g.items()):
+                        return None
+                    children = [(p, h[key]) for key, p in g.items()]
+                new.extend(children)
+                if len(children) > 1:
+                    parent = (other, u, v)
+                    # Replace a pending parent with ALL children. Otherwise
+                    # its histogram follows from processed and pending splitters.
+                    if parent in pending:
+                        pending.remove(parent)
+                        add = children
+                    else:
+                        add = smaller(children)
+                    for p, q in add:
+                        child = (other, p, q)
+                        pending.add(child)
+                        work.append(child)
+            cells[other] = new
+        return cells
+
+    def search(rows, cols, work, depth):
+        nonlocal calls
+        if limit is not None and calls >= limit:
+            raise SearchLimit
+        calls += 1
+        if stats is not None:
+            stats['depth'][depth] += 1
+        state = refine(rows, cols, work)
+        if state is None:
+            count('refine_rejects')
+            return None
+        rows, cols = state
+        if len(rows) == len(a) or len(cols) == len(ac):
+            return rows, cols
+        unresolved = {i: k for k, (u, v) in enumerate(cols) if u & (u-1)
+                      for i in range(len(ac)) if u & (1 << i)}
+        i = next(i for i in order if i in unresolved)
+        k = unresolved[i]
+        u, v = cols[k]
+        bit = 1 << i
+        seen = set()
+        rest = v
+        while rest:
+            target = rest & -rest
+            rest ^= target
+            j = target.bit_length()-1
+            if bc[j] in seen:
+                continue
+            seen.add(bc[j])
+            count('attempts')
+            new = cols[:k] + [(bit, target), (u ^ bit, v ^ target)] + cols[k+1:]
+            result = search(rows, new, [(1, bit, target)], depth+1)
+            if result is not None:
+                return result
+        return None
+
+    def pairing(cells, n):
+        result = [None]*n
+        for u, v in cells:
+            while u:
+                x, y = u & -u, v & -v
+                result[x.bit_length()-1] = y.bit_length()-1
+                u ^= x
+                v ^= y
+        return tuple(result)
+
+    # Initial histograms already establish agreement on each whole axis.
+    work = [(axis, u, v) for axis, cells in enumerate((blocks, columns))
+            for u, v in smaller(cells)]
+    result = search(blocks, columns, work, 0)
     if result is not None:
         rows, cols = result
         return pairing(rows, len(a)), pairing(cols, len(ac))
@@ -396,7 +544,7 @@ def cycle(n, split=False):
         for j in range(n)) for i in range(n))
 
 
-def ordering_experiment(propagation=False, refinement=False):
+def ordering_experiment(propagation=False, refinement=False, incremental=False):
     rng = Random(0)
     cases = []
     for n in (12, 16, 20, 24):
@@ -427,7 +575,11 @@ def ordering_experiment(propagation=False, refinement=False):
     cases.append(('anf-positive', a, permute(a, rng), True))
     a = tuple(tuple((i//2 + j//2) % 3 for j in range(12)) for i in range(12))
     cases.append(('duplicates-positive', a, permute(a, rng), True))
-    if refinement:
+    if incremental:
+        modes = [('overlap', 'none'), ('overlap', 'singleton'),
+                 ('fewest', 'full'), ('fewest', 'incremental'),
+                 ('overlap', 'incremental')]
+    elif refinement:
         modes = [(s, p) for s in ('fewest', 'overlap')
                  for p in ('none', 'singleton', 'full')]
     elif propagation:
@@ -436,14 +588,15 @@ def ordering_experiment(propagation=False, refinement=False):
     else:
         modes = [(s, 'none') for s in ('natural', 'fewest', 'random', 'overlap', 'split')]
     print('case strategy status calls attempts ordering_ms total_ms depth '
-          'propagated refinements early_rejects refine_rejects')
+          'propagated refinements early_rejects refine_rejects histograms mask_checks')
     for name, a, b, expected in cases:
         for strategy, mode in modes:
             stats = dict(depth=Counter(), attempts=0, ordering_time=0., propagated=0)
             t = perf_counter()
             try:
                 result = match(a, b, ordering=strategy, stats=stats, limit=50000,
-                               propagate=mode == 'singleton', refine=mode == 'full')
+                               propagate=mode == 'singleton', refine=mode == 'full',
+                               incremental=mode == 'incremental')
             except SearchLimit:
                 status = 'cutoff'
             else:
@@ -453,12 +606,14 @@ def ordering_experiment(propagation=False, refinement=False):
                 status = 'match' if expected else 'reject'
             elapsed = perf_counter() - t
             d = stats['depth']
-            label = strategy + {'none': '', 'singleton': '+propagate', 'full': '+refine'}[mode]
+            label = strategy + {'none': '', 'singleton': '+propagate',
+                                'full': '+refine', 'incremental': '+incremental'}[mode]
             print(name, label, status, sum(d.values()), stats['attempts'],
                   round(stats['ordering_time']*1000, 3), round(elapsed*1000, 3),
                   ','.join(str(d[k]) for k in range(max(d, default=-1)+1)),
                   stats['propagated'], stats.get('refinements', 0),
                   stats.get('early_rejects', 0), stats.get('refine_rejects', 0),
+                  stats.get('histograms', 0), stats.get('mask_checks', 0),
                   flush=True)
 
 
@@ -474,7 +629,12 @@ if __name__ == '__main__':
     if '--refinement' in sys.argv:
         ordering_experiment(refinement=True)
         sys.exit()
-    if '--check-refinement' in sys.argv:
+    if '--incremental' in sys.argv:
+        ordering_experiment(incremental=True)
+        sys.exit()
+    if '--check-incremental' in sys.argv:
+        options = dict(incremental=True, ordering='fewest')
+    elif '--check-refinement' in sys.argv:
         options = dict(refine=True, ordering='overlap')
     elif '--check-propagation' in sys.argv:
         options = dict(propagate=True, ordering='overlap')
