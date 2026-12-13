@@ -20,7 +20,7 @@ def masks(keys):
     return groups
 
 
-def match(a, b):
+def match(a, b, *, ordering='fewest', stats=None, limit=None):
     """Return (rows, cols) with a[i][j] == b[rows[i]][cols[j]], or None."""
     a, b = tuple(map(tuple, a)), tuple(map(tuple, b))
     if not a or not b or not a[0] or not b[0]:
@@ -42,11 +42,23 @@ def match(a, b):
     candidates = defaultdict(list)
     for j, h in enumerate(bh):
         candidates[h].append(j)
-    order = sorted(range(n), key=lambda i: len(candidates[ah[i]]))
     ca, cb = list(map(masks, ac)), list(map(masks, bc))
+    t = perf_counter()
+    order = column_order(ac, ca, [len(candidates[h]) for h in ah],
+                         list(ar.values()), ordering)
+    if stats is not None:
+        stats['ordering_time'] = perf_counter() - t
     cols = [None]*n
+    calls = 0
 
     def search(k, blocks, used):
+        nonlocal calls
+        if stats is not None or limit is not None:
+            if limit is not None and calls >= limit:
+                raise SearchLimit
+            calls += 1
+            if stats is not None:
+                stats['depth'][k] += 1
         if k == n:
             return blocks
         i = order[k]
@@ -57,6 +69,8 @@ def match(a, b):
             if used & (1 << j) or bc[j] in seen:
                 continue
             seen.add(bc[j])
+            if stats is not None:
+                stats['attempts'] += 1
             new = []
             for u, v, value in parts:
                 w = v & cb[j][value]
@@ -82,6 +96,45 @@ def match(a, b):
             u ^= x
             v ^= y
     return tuple(rows), tuple(cols)
+
+
+class SearchLimit(Exception):
+    pass
+
+
+def column_order(ac, ca, counts, blocks, strategy):
+    """Choose a static source column order, without inspecting target matches."""
+    order = list(range(len(ac)))
+    if strategy == 'natural':
+        return order
+    if strategy == 'random':
+        Random(0).shuffle(order)
+        return order
+    order.sort(key=counts.__getitem__)
+    if strategy == 'fewest':
+        return order
+    if strategy not in ('overlap', 'split'):
+        raise ValueError(strategy)
+    covered = 0
+    support = [sum(1 << i for i, v in enumerate(col) if v != 0)
+               for col in ac] if strategy == 'overlap' else None
+    result = []
+    while order:
+        size = counts[order[0]]
+        choices = [i for i in order if counts[i] == size]
+        if strategy == 'overlap':
+            i = max(choices, key=lambda j: (support[j] & covered).bit_count())
+            covered |= support[i]
+        else:
+            def score(j):
+                return sum((u & mask).bit_count()**2 for u in blocks
+                           for mask in ca[j].values())
+            i = min(choices, key=score)
+            blocks = [p for u in blocks for mask in ca[i].values()
+                      if (p := u & mask)]
+        result.append(i)
+        order.remove(i)
+    return result
 
 
 def reference(a):
@@ -135,7 +188,64 @@ def cycle(n, split=False):
         for j in range(n)) for i in range(n))
 
 
+def ordering_experiment():
+    rng = Random(0)
+    cases = []
+    for n in (12, 16, 20, 24):
+        a, b = cycle(n), cycle(n, split=True)
+        p = list(range(0, n, 2)) + list(range(1, n, 2))
+        cases.extend([
+            (f'cycle-{n}', a, b, False),
+            (f'even-odd-{n}', tuple(tuple(row[j] for j in p) for row in a), b, False),
+            (f'shuffled-cycle-{n}', permute(a, rng), permute(b, rng), False),
+            (f'positive-cycle-{n}', permute(a, rng), permute(a, rng), True),
+        ])
+    for n in (12, 20):
+        a, b = [tuple(tuple(int((j-i) % n in offsets) for j in range(n))
+                      for i in range(n)) for offsets in ((0, 1, 2), (0, 1, 3))]
+
+        def loop4(a):
+            return sum(k*(k-1)//2 for i, r in enumerate(a) for s in a[:i]
+                       if (k := sum(x*y for x, y in zip(r, s))))
+
+        assert loop4(a) != loop4(b)
+        cases.append((f'connected-{n}', permute(a, rng), permute(b, rng), False))
+    for m, n, density in ((20, 20, .5), (30, 16, .15), (20, 20, .1)):
+        a = tuple(tuple(int(rng.random() < density) for j in range(n))
+                  for i in range(m))
+        cases.append((f'positive-{m}x{n}-{density}', a, permute(a, rng), True))
+    a = tuple(tuple(int(j in term) for j in range(12)) for term in
+              sorted({tuple(sorted(rng.sample(range(12), 3))) for _ in range(30)}))
+    cases.append(('anf-positive', a, permute(a, rng), True))
+    a = tuple(tuple((i//2 + j//2) % 3 for j in range(12)) for i in range(12))
+    cases.append(('duplicates-positive', a, permute(a, rng), True))
+    print('case strategy status calls attempts ordering_ms total_ms depth')
+    for name, a, b, expected in cases:
+        for strategy in ('natural', 'fewest', 'random', 'overlap', 'split'):
+            stats = dict(depth=Counter(), attempts=0, ordering_time=0.)
+            t = perf_counter()
+            try:
+                result = match(a, b, ordering=strategy, stats=stats, limit=50000)
+            except SearchLimit:
+                status = 'cutoff'
+            else:
+                assert (result is not None) == expected
+                if expected:
+                    verify(a, b, result)
+                status = 'match' if expected else 'reject'
+            elapsed = perf_counter() - t
+            d = stats['depth']
+            print(name, strategy, status, sum(d.values()), stats['attempts'],
+                  round(stats['ordering_time']*1000, 3), round(elapsed*1000, 3),
+                  ','.join(str(d[k]) for k in range(max(d, default=-1)+1)), flush=True)
+
+
 if __name__ == '__main__':
+    import sys
+
+    if '--ordering' in sys.argv:
+        ordering_experiment()
+        sys.exit()
     rng = Random(0)
     for m, n, s in [(3, 3, 2), (3, 3, 3), (4, 4, 2)]:
         experiment(m, n, range(s), rng)
