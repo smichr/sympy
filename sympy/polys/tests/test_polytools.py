@@ -1312,6 +1312,23 @@ def test_Poly__gen_to_level():
     raises(PolynomialError, lambda: Poly(1, x, y)._gen_to_level('z'))
 
 
+def test_degree_unexpanded():
+    # issue 6322
+    assert degree((x + 1)**10000) == 10000
+    assert degree((2*x - 1)**10000 + 1) == 10000
+    raises(TypeError, lambda: degree((x + 1)**2, 1))
+    raises(TypeError, lambda: degree((x + pi)**2))
+    raises(TypeError, lambda: degree((x**2 + 1)**2))
+    raises(TypeError, lambda: degree((sin(x) + 1)**2))
+
+    assert degree((1 + I)**3, x) == 0
+    assert degree((x**2 + 1)**10000, x) == 20000
+    g = sin(x*y)
+    assert degree((g - 1)**1000, g) == 1000
+    g = sin((x + 1)**2)
+    assert degree((g - 1)**2, g) == Poly((g - 1)**2, g).degree()
+
+
 def test_Poly_degree():
     assert Poly(0, x).degree() is -oo
     assert Poly(1, x).degree() == 0

@@ -5091,17 +5091,30 @@ def degree(f, gen=0):
             gens = ()  # do not guess what the user intended
         else:
             gens = p.gens
-        free = f.free_symbols
-        if not (gen == 0 and len(gens) == 1 and len(free) < 2 and f.is_polynomial(
-                gen := next(iter(gens))) and # <-- assigns gen
-                gen.is_Atom):  # e.g. x or pi
-            raise TypeError(filldedent('''
-                To avoid ambiguity, this expression requires either
-                a symbol (not int) generator or a Poly (which identifies
-                the generators).'''))
-        return p.degree(gen)
+        if gen == 0 and len(gens) == 1 and len(f.free_symbols) < 2:
+            g = p.gen
+            if g.is_Atom and f.is_polynomial(g):
+                return p.degree()
+            if g.is_Add:
+                # An affine change of generator preserves degree.
+                q = g.as_poly(expand=False)
+                if (q is not None and q.is_univariate and q.gen.is_Atom
+                        and q.degree() == 1):
+                    return p.degree()
+        raise TypeError(filldedent('''
+            To avoid ambiguity, this expression requires either
+            a symbol (not int) generator or a Poly (which identifies
+            the generators).'''))
 
     gen = sympify(gen, strict=True)
+    if (f.is_Pow and f.exp.is_Integer and f.exp > 0 and f.base.is_Add
+            and (gen.is_Symbol or gen.is_Function)):
+        # The degree of a positive power is the exponent times the
+        # degree of its base. Expansion must preserve the generator.
+        q = f.base.as_poly(expand=False)
+        if (q is not None and q.gens == (gen,)
+                and (gen.is_Symbol or gen.expand() == gen)):
+            return f.exp*q.degree()
     if not isinstance(f, Poly) or gen not in f.gens:
         f = poly_from_expr(f, gen)[0]
     return _degree(f.degree(gen))
