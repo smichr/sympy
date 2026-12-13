@@ -5109,12 +5109,13 @@ def degree(f, gen=0):
     gen = sympify(gen, strict=True)
     if (f.is_Pow and f.exp.is_Integer and f.exp > 0 and f.base.is_Add
             and (gen.is_Symbol or gen.is_Function)):
-        # The degree of a positive power is the exponent times the
-        # degree of its base. Expansion must preserve the generator.
+        # Other generators must not hide powers of gen or dependencies
+        # that could cancel the leading coefficient on expansion.
         q = f.base.as_poly(expand=False)
-        if (q is not None and q.gens == (gen,)
-                and (gen.is_Symbol or gen.expand() == gen)):
-            return f.exp*q.degree()
+        if (q is not None and gen in q.gens
+                and all(g.is_Symbol or (g == gen and g.expand() == g)
+                        for g in q.gens)):
+            return f.exp*q.degree(gen)
     if not isinstance(f, Poly) or gen not in f.gens:
         f = poly_from_expr(f, gen)[0]
     return _degree(f.degree(gen))

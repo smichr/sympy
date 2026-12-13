@@ -1322,6 +1322,11 @@ def test_degree_unexpanded():
     raises(TypeError, lambda: degree((sin(x) + 1)**2))
 
     assert degree((1 + I)**3, x) == 0
+    raises(TypeError, lambda: degree((x + y)**2))
+    assert degree((x + y)**1000, x) == 1000
+    assert degree((x**2 + y)**1000, x) == 2000
+    assert degree((x**2 + y)**1000, y) == 1000
+    assert degree((x + (x + 1)**2)**3, x) == 6
     assert degree((x**2 + 1)**10000, x) == 20000
     g = sin(x*y)
     assert degree((g - 1)**1000, g) == 1000
