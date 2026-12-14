@@ -361,17 +361,17 @@ def polygon_integrate(facet, hp_param, index, facets, vertices, expr, degree):
     x0 = vertices[facet[0]]
     sides = _weighted_edges(facet, vertices, hp_param[0])
 
-    def rec(expr, degree):
+    def integrate_face(expr, degree):
         if expr.is_zero:
             return S.Zero
         result = _integrate_weighted_edges(sides, expr, degree)
         if not expr.is_number:
             expr = (diff(expr, x)*x0[0] + diff(expr, y)*x0[1] +
                     diff(expr, z)*x0[2])
-            result += rec(expr, degree - 1)
+            result += integrate_face(expr, degree - 1)
         return result/(degree + 2)
 
-    return rec(expr, degree)
+    return integrate_face(expr, degree)
 
 
 def _weighted_edges(facet, vertices, A):
@@ -395,7 +395,7 @@ def _integrate_weighted_edges(sides, expr, degree):
 
 def _lineseg_integrate(line_seg, expr, degree):
     """Integrate a homogeneous polynomial on the unit parameter interval."""
-    if not degree:
+    if not degree or expr.is_zero:
         return expr
     x0, x1 = line_seg
     result = expr.xreplace(dict(zip((x, y, z), x1)))
@@ -539,9 +539,10 @@ def integration_reduction(facets, index, a, b, expr, dims, degree):
 
 def left_integral2D(m, index, facets, x0, expr, gens):
     """Computes the left integral of Eq 10 in Chin et al.
-    For the 2D case, the integral is just an evaluation of the polynomial
-    at the intersection of two facets which is multiplied by the distance
-    between the first point of facet and that intersection.
+
+    For the 2D case, this is the polynomial evaluated at the
+    second endpoint of the facet multiplied by the facet's length.
+    The first endpoint contributes zero.
 
     Parameters
     ==========
