@@ -13,7 +13,7 @@ from sympy.integrals.intpoly import (decompose, best_origin, distance_to_side,
                                      integration_reduction_dynamic, is_vertex)
 
 from sympy.geometry.line import Segment2D
-from sympy.geometry.polygon import Polygon
+from sympy.geometry.polygon import Polygon, RegularPolygon
 from sympy.geometry.point import Point, Point2D
 from sympy.abc import x, y, z
 
@@ -520,6 +520,20 @@ def test_point_sort():
     fig6 = Polygon((0, 0), (1, 0), (1, 1))
     assert polytope_integrate(fig6, x*y) == Rational(-1, 8)
     assert polytope_integrate(fig6, x*y, clockwise = True) == Rational(1, 8)
+
+
+def test_polytope_integrate_clockwise():
+    p = Polygon((0, 0), (4, 0), (4, 1), (1, 1),
+                (1, 3), (4, 3), (4, 4), (0, 4))
+    for poly in (p, Polygon(*reversed(p.vertices))):
+        assert polytope_integrate(poly, 1, clockwise=True) == 10
+        assert polytope_integrate(poly, x, clockwise=True) == 17
+        assert polytope_integrate(poly, [1, x, x*y], clockwise=True,
+                                  max_degree=2) == {1: 10, x: 17, x*y: 34}
+
+    for r in (1, -1):
+        poly = RegularPolygon((0, 0), r, 4)
+        assert polytope_integrate(poly, 1, clockwise=True) == 2
 
 
 def test_polytopes_intersecting_sides():
