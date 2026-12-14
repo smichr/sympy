@@ -359,19 +359,22 @@ def polygon_integrate(facet, hp_param, index, facets, vertices, expr, degree):
     if expr.is_zero:
         return S.Zero
     x0 = vertices[facet[0]]
+    A = hp_param[0]
+    a_norm = norm(A)
     sides = []
     for i in range(1, len(facet) - 1):
-        side = (vertices[facet[i]], vertices[facet[i + 1]])
-        d = distance_to_side(x0, side, hp_param[0])
+        p, q = vertices[facet[i]], vertices[facet[i + 1]]
+        # Signed distance times edge length, cancelling the edge norm.
+        d = sum(a*b for a, b in zip(A, cross_product(x0, p, q)))/a_norm
         if not d.is_zero:
-            sides.append((i, side, d))
+            sides.append(((p, q), d))
 
     def rec(expr, degree):
         if expr.is_zero:
             return S.Zero
         result = S.Zero
-        for i, side, d in sides:
-            result += d * lineseg_integrate(facet, i, side, expr, degree)
+        for side, d in sides:
+            result += d * _lineseg_integrate(side, expr, degree)
         if not expr.is_number:
             expr = (diff(expr, x)*x0[0] + diff(expr, y)*x0[1] +
                     diff(expr, z)*x0[2])
@@ -379,6 +382,18 @@ def polygon_integrate(facet, hp_param, index, facets, vertices, expr, degree):
         return result/(degree + 2)
 
     return rec(expr, degree)
+
+
+def _lineseg_integrate(line_seg, expr, degree):
+    """Integrate a homogeneous polynomial on the unit parameter interval."""
+    if expr.is_zero:
+        return S.Zero
+    x0, x1 = line_seg
+    result = expr.subs(dict(zip((x, y, z), x1)))
+    expr = (diff(expr, x)*x0[0] + diff(expr, y)*x0[1] +
+            diff(expr, z)*x0[2])
+    result += _lineseg_integrate(line_seg, expr, degree - 1)
+    return result/(degree + 1)
 
 
 def distance_to_side(point, line_seg, A):
