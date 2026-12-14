@@ -570,27 +570,11 @@ def left_integral2D(m, index, facets, x0, expr, gens):
     >>> left_integral2D(3, 0, facets, facets[0].points[0], 1, (x, y))
     5
     """
-    value = S.Zero
-    for j in range(m):
-        intersect = ()
-        if j in ((index - 1) % m, (index + 1) % m):
-            intersect = intersection(facets[index], facets[j], "segment2D")
-        if intersect:
-            distance_origin = norm(tuple(map(lambda x, y: x - y,
-                                             intersect, x0)))
-            if is_vertex(intersect):
-                if isinstance(expr, Expr):
-                    if len(gens) == 3:
-                        expr_dict = {gens[0]: intersect[0],
-                                     gens[1]: intersect[1],
-                                     gens[2]: intersect[2]}
-                    else:
-                        expr_dict = {gens[0]: intersect[0],
-                                     gens[1]: intersect[1]}
-                    value += distance_origin * expr.subs(expr_dict)
-                else:
-                    value += distance_origin * expr
-    return value
+    side = facets[index]
+    p = side.p2
+    if isinstance(expr, Expr):
+        expr = expr.xreplace(dict(zip(gens, p)))
+    return side.length * expr
 
 
 def integration_reduction_dynamic(facets, index, a, b, expr, degree, dims,
