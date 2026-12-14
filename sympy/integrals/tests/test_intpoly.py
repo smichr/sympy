@@ -22,6 +22,7 @@ from sympy.testing.pytest import slow
 
 def test_norm_point():
     assert norm(Point(1, 2, 2, 4)) == 5
+    assert norm(Point(0, 0, 3)) == 3
 
 
 def test_decompose():
@@ -319,8 +320,7 @@ def test_polytope_integrate():
                                  [24, 18, 11], [25, 15, 12], [12, 17, 25],
                                  [29, 27, 19], [20, 26, 28], [28, 26, 21],
                                  [22, 27, 29]]
-    assert Abs(polytope_integrate(octahedron_five_compound, expr)) - 0.353553\
-        < 1e-6
+    assert Abs(polytope_integrate(octahedron_five_compound, expr) - 0.353553) < 1e-6
 
     cube_five_compound = [[(-0.1624598481164531631, -0.5, -0.6881909602355867691),
                            (-0.1624598481164531631, 0.5, -0.6881909602355867691),
@@ -534,6 +534,24 @@ def test_polytope_integrate_clockwise():
     for r in (1, -1):
         poly = RegularPolygon((0, 0), r, 4)
         assert polytope_integrate(poly, 1, clockwise=True) == 2
+
+
+def test_collinear_face_vertices():
+    vertices = [(0, 0, 0), (0, 0, 1), (0, 1, 0), (0, 1, 1),
+                (1, 0, 0), (1, 0, 1), (1, 1, 0), (1, 1, 1),
+                (S.Half, 1, 1)]
+    faces = [[3, 8, 7, 6, 2], [1, 5, 7, 8, 3], [5, 4, 6, 7],
+             [0, 4, 5, 1], [2, 6, 4, 0], [2, 0, 1, 3]]
+    poly = [vertices] + faces
+    assert polytope_integrate(poly, 1) == 1
+    assert polytope_integrate(poly, x*y) == S.One/4
+    assert polytope_integrate(poly, max_degree=1) == {
+        1: 1, x: S.Half, y: S.Half, z: S.Half}
+
+
+def test_hyperplane_integer_offsets():
+    poly = [((-1, 0), 0), ((0, 1), 1), ((1, 0), 1), ((0, -1), 0)]
+    assert polytope_integrate(poly, [x], max_degree=1) == {x: S.Half}
 
 
 def test_polytopes_intersecting_sides():
