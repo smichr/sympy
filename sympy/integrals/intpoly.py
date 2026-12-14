@@ -43,7 +43,9 @@ def polytope_integrate(poly, expr=None, *, clockwise=False, max_degree=None):
 
     expr : The input polynomial.
 
-    clockwise : Binary value to sort input points of 2-Polytope clockwise.(Optional)
+    clockwise : bool, optional
+        Reverse the vertex order of a 2D Polygon if its signed area is
+        positive, preserving the boundary. Otherwise leave it unchanged.
 
     max_degree : The maximum degree of any monomial of the input polynomial.(Optional)
 
@@ -63,7 +65,8 @@ def polytope_integrate(poly, expr=None, *, clockwise=False, max_degree=None):
     """
     if clockwise:
         if isinstance(poly, Polygon):
-            poly = Polygon(*point_sort(poly.vertices), evaluate=False)
+            if poly.area.is_positive:
+                poly = Polygon(*reversed(poly.vertices), evaluate=False)
         else:
             raise TypeError("clockwise=True works for only 2-Polytope"
                             "V-representation input")
