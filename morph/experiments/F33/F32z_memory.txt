@@ -1,0 +1,7 @@
+1.15.0.dev0+g87e42ac 3.13.5
+reported/84/all y-lazy KiB body,body+plan,peak (69.15, 134.42, 142.67) admitted True
+reported/84/all z-view KiB body,body+plan,peak (69.03, 81.89, 90.1) admitted True
+flat-changing/1000/12 y-lazy KiB body,body+plan,peak (307.07, 310.34, 347.57) admitted True
+flat-changing/1000/12 z-view KiB body,body+plan,peak (306.95, 308.56, 347.46) admitted True
+reported/partial/1 y-lazy KiB body,body+plan,peak (69.03, 69.06, 75.63) admitted False
+reported/partial/1 z-view KiB body,body+plan,peak (69.15, 76.07, 78.28) admitted True
