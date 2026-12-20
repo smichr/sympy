@@ -1,0 +1,108 @@
+ENV 3.13.5 (main, Aug 10 2026, 12:06:59) [GCC 14.2.0] 1.15.0.dev0+g842f2ae /workspace/scratch/3e54c57c5067/r_rebased/sympy/__init__.py 9.2.0
+GROUP core verified candidate pair adapter True
+...s..s..sss............................................................ [  3%]
+........................sss.............s................s........s.ss.. [  6%]
+..s...............s..........................ss...........sss.....s.s... [ 10%]
+.....................ss................................................. [ 13%]
+.....................................................................s.. [ 16%]
+.........................................s...sss............s......s...s [ 20%]
+ss..............sss...............................s......s.............. [ 23%]
+........ss..s............s........................s....s..s....s........ [ 26%]
+.....s.s.............ss........s......................................s. [ 30%]
+...s.................................................................... [ 33%]
+........................s............................................... [ 36%]
+s..s...s..................s..........s...........s....s.s......s....s... [ 40%]
+..s..............s...s................s...s...s........s................ [ 43%]
+s....................................................................... [ 46%]
+...................................x.x.................................. [ 50%]
+.....................................................................x.. [ 53%]
+...x.........................x........x................................. [ 56%]
+...........................................x............................ [ 60%]
+.......x...........x.x.................................................. [ 63%]
+..............................................................x......... [ 66%]
+...................................................x.................... [ 70%]
+........................................................x............... [ 73%]
+........................................................................ [ 77%]
+..............x......................x..............x.......xx.......... [ 80%]
+........................................................................ [ 83%]
+........................................................................ [ 87%]
+.............................................x.......................... [ 90%]
+.....x.................................................................. [ 93%]
+..................x..................................................... [ 97%]
+.....x...............................x........................           [100%]
+2054 passed, 73 skipped, 2 deselected, 23 xfailed, 18 warnings in 21.04s
+CALL source compound/other dict 612
+CALL source empty dict 538
+CALL source non-dict sequence/other 2332
+CALL source numeric dict 13
+CALL source options 165
+CALL source pair compound/other 5350
+CALL source pair numeric 291
+CALL source pair other rhs 195
+CALL source pair symbol 127
+CALL source plain-symbol other dict 87
+CALL test compound/other dict 30
+CALL test empty dict 4
+CALL test non-dict sequence/other 65
+CALL test numeric dict 134
+CALL test options 13
+CALL test other signature 1
+CALL test pair compound/other 473
+CALL test pair numeric 49
+CALL test pair other rhs 51
+CALL test pair symbol 37
+CALL test plain-symbol other dict 12
+PATH source legacy 225
+PATH source miss 14
+PATH source strict 65
+PATH test legacy 179
+PATH test strict 4
+SITE source core/exprtools.py:231 pair compound/other 1706
+SITE source core/expr.py:3599 pair compound/other 1291
+SITE source series/order.py:204 non-dict sequence/other 933
+SITE source series/order.py:303 non-dict sequence/other 933
+SITE source concrete/products.py:408 pair compound/other 515
+SITE source core/function.py:1783 pair compound/other 365
+SITE source simplify/simplify.py:293 empty dict 248
+SITE source core/function.py:2451 non-dict sequence/other 239
+SITE source series/limits.py:322 pair compound/other 223
+SITE source functions/elementary/complexes.py:1547 compound/other dict 217
+SITE source core/add.py:1142 pair compound/other 169
+SITE source core/function.py:1542 pair compound/other 128
+SITE source core/evalf.py:1578 empty dict 114
+SITE source concrete/summations.py:820 pair numeric 114
+SITE source polys/numberfields/minpoly.py:69 empty dict 102
+SITE source logic/boolalg.py:662 pair compound/other 99
+SITE source calculus/finite_diff.py:397 compound/other dict 77
+SITE source series/limits.py:322 pair symbol 75
+SITE source core/function.py:2459 non-dict sequence/other 75
+SITE source core/evalf.py:1578 compound/other dict 70
+SITE source concrete/summations.py:820 pair compound/other 67
+SITE source simplify/simplify.py:1652 options 64
+SITE test core/tests/test_arit.py:1997 numeric dict 64
+SITE test core/tests/test_arit.py:1998 numeric dict 64
+SITE source core/mul.py:2000 pair compound/other 58
+SITE source sets/sets.py:1274 pair compound/other 57
+SITE source core/power.py:1176 compound/other dict 56
+SITE source core/function.py:680 pair numeric 53
+SITE source functions/elementary/trigonometric.py:455 pair compound/other 53
+SITE source core/expr.py:741 options 47
+SITE source simplify/simplify.py:293 plain-symbol other dict 45
+SITE source core/expr.py:750 options 43
+SITE source core/expr.py:1014 pair compound/other 42
+SITE source series/order.py:464 pair compound/other 40
+SITE test core/tests/test_subs.py:346 pair compound/other 40
+SITE source polys/numberfields/minpoly.py:257 compound/other dict 36
+SITE test core/tests/test_arit.py:1967 non-dict sequence/other 36
+SITE source core/mul.py:1980 pair compound/other 35
+SITE source core/random.py:100 non-dict sequence/other 33
+SITE source core/random.py:101 non-dict sequence/other 33
+NATIVE_CHECKS 83
+PATH_KIND source numeric dict legacy 13
+PATH_KIND source pair numeric legacy 212
+PATH_KIND source pair numeric miss 14
+PATH_KIND source pair numeric strict 65
+PATH_KIND test numeric dict legacy 134
+PATH_KIND test pair numeric legacy 45
+PATH_KIND test pair numeric strict 4
+MISMATCH_COUNT 0

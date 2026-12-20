@@ -1,0 +1,12 @@
+ENV Linux-6.18.64-x86_64-with-glibc2.41 3.13.5 (main, Aug 10 2026, 12:06:59) [GCC 14.2.0] 1.15.0.dev0+g842f2ae /workspace/scratch/3e54c57c5067/r_rebased/sympy/__init__.py
+symbol pair strict us {'ordinary': 5.779, 'cold': 42.032, 'retained': 8.884, 'ordinary cached': 4.146, 'retained cached': 6.53}
+tiny pair strict us {'ordinary': 27.431, 'cold': 35.462, 'retained': 12.969, 'ordinary cached': 4.937, 'retained cached': 9.875}
+tiny dict strict us {'ordinary': 271.953, 'cold': 43.384, 'retained': 14.512, 'ordinary cached': 28.031, 'retained cached': 11.246}
+float fallback dict legacy us {'ordinary': 29.625, 'cold': 34.512, 'retained': 38.226, 'ordinary cached': 15.103, 'retained cached': 18.447}
+symbol change fallback dict legacy us {'ordinary': 86.619, 'cold': 98.107, 'retained': 108.471, 'ordinary cached': 20.661, 'retained cached': 24.216}
+coupled fallback dict legacy us {'ordinary': 202.241, 'cold': 258.244, 'retained': 194.54, 'ordinary cached': 28.903, 'retained cached': 34.271}
+compound fallback dict legacy us {'ordinary': 63.615, 'cold': 147.409, 'retained': 78.967, 'ordinary cached': 18.468, 'retained cached': 20.2}
+flat sparse 20 strict us {'ordinary': 282.0, 'cold': 131.266, 'retained': 26.86, 'ordinary cached': 7.852, 'retained cached': 21.912}
+flat sparse 200 strict us {'ordinary': 952.648, 'cold': 1201.939, 'retained': 50.094, 'ordinary cached': 11.226, 'retained cached': 31.327}
+anchored 40 anchored us {'ordinary': 2187.416, 'cold': 1789.824, 'retained': 499.022, 'ordinary cached': 10.596, 'retained cached': 405.474}
+reported single partial anchored us {'ordinary': 79648.053, 'cold': 3616.833, 'retained': 1299.798, 'ordinary cached': 54492.405, 'retained cached': 1035.631}

@@ -1,0 +1,106 @@
+ENV 3.13.5 (main, Aug 10 2026, 12:06:59) [GCC 14.2.0] 1.15.0.dev0+g842f2ae /workspace/scratch/3e54c57c5067/r_rebased/sympy/__init__.py 9.2.0
+GROUP cross verified candidate pair adapter True
+...xx................................................................... [ 20%]
+........................................................................ [ 40%]
+........................................................................ [ 60%]
+................................................................x.....x. [ 80%]
+........x..............................................................  [100%]
+354 passed, 9 deselected, 5 xfailed, 3 warnings in 36.40s
+CALL source compound/other dict 654
+CALL source empty dict 712
+CALL source non-dict sequence/other 450
+CALL source numeric dict 23
+CALL source options 118
+CALL source pair compound/other 11357
+CALL source pair numeric 440
+CALL source pair other rhs 777
+CALL source pair symbol 111
+CALL source plain-symbol other dict 60
+CALL test non-dict sequence/other 8
+CALL test numeric dict 328
+CALL test pair compound/other 5
+CALL test pair numeric 130
+CALL test pair other rhs 23
+CALL test pair symbol 10
+CALL test plain-symbol other dict 3
+PATH source legacy 257
+PATH source miss 94
+PATH source strict 112
+PATH test legacy 444
+PATH test miss 8
+PATH test strict 6
+SITE source logic/boolalg.py:662 pair compound/other 3082
+SITE source core/exprtools.py:231 pair compound/other 1918
+SITE source sets/sets.py:1274 pair compound/other 1778
+SITE source core/expr.py:1014 pair compound/other 1168
+SITE source calculus/util.py:493 pair compound/other 934
+SITE source solvers/solveset.py:673 pair compound/other 756
+SITE source solvers/inequalities.py:614 pair compound/other 570
+SITE source solvers/inequalities.py:744 pair compound/other 287
+SITE source calculus/util.py:493 pair other rhs 275
+SITE source functions/elementary/complexes.py:1547 compound/other dict 256
+SITE source logic/boolalg.py:220 empty dict 212
+SITE source core/expr.py:3599 pair compound/other 151
+SITE source solvers/solvers.py:1136 empty dict 146
+SITE source solvers/solvers.py:107 empty dict 145
+SITE source series/order.py:204 non-dict sequence/other 132
+SITE source series/order.py:303 non-dict sequence/other 132
+SITE test functions/elementary/tests/test_piecewise.py:363 numeric dict 128
+SITE test functions/elementary/tests/test_piecewise.py:370 numeric dict 128
+SITE source solvers/solvers.py:2220 empty dict 124
+SITE source solvers/solvers.py:2239 non-dict sequence/other 107
+SITE source polys/numberfields/minpoly.py:257 compound/other dict 96
+SITE source solvers/solvers.py:2230 pair compound/other 92
+SITE source core/expr.py:1014 pair other rhs 91
+SITE source core/expr.py:1014 pair numeric 90
+SITE source solvers/inequalities.py:877 pair other rhs 84
+SITE source solvers/inequalities.py:877 pair compound/other 82
+SITE test functions/elementary/tests/test_piecewise.py:343 numeric dict 72
+SITE source functions/elementary/piecewise.py:1241 pair numeric 60
+SITE source functions/elementary/piecewise.py:1241 pair other rhs 55
+SITE source core/evalf.py:1102 plain-symbol other dict 55
+SITE source series/limits.py:322 pair compound/other 51
+SITE source core/expr.py:741 options 51
+SITE source core/expr.py:750 options 51
+SITE source core/expr.py:1014 pair symbol 47
+SITE source simplify/radsimp.py:185 compound/other dict 47
+SITE source integrals/rationaltools.py:179 compound/other dict 46
+SITE source integrals/rationaltools.py:180 compound/other dict 46
+SITE source polys/numberfields/minpoly.py:527 compound/other dict 46
+SITE source calculus/util.py:276 pair numeric 45
+SITE source calculus/util.py:276 pair compound/other 42
+NATIVE_CHECKS 220
+PATH_KIND source numeric dict legacy 11
+PATH_KIND source numeric dict strict 12
+PATH_KIND source pair numeric legacy 246
+PATH_KIND source pair numeric miss 94
+PATH_KIND source pair numeric strict 100
+PATH_KIND test numeric dict legacy 328
+PATH_KIND test pair numeric legacy 116
+PATH_KIND test pair numeric miss 8
+PATH_KIND test pair numeric strict 6
+MISMATCH_COUNT 0
+REAL_SAMPLE calculus/util.py:264 legacy sin 1 {'ordinary': 164.835, 'cold': 167.449, 'retained': 108.21}
+REAL_SAMPLE calculus/util.py:276 legacy sin 1 {'ordinary': 7.842, 'cold': 24.055, 'retained': 17.676}
+REAL_SAMPLE calculus/util.py:276 strict Pow 1 {'ordinary': 93.749, 'cold': 32.979, 'retained': 10.095}
+REAL_SAMPLE calculus/util.py:292 legacy Add 1 {'ordinary': 18.157, 'cold': 42.092, 'retained': 28.812}
+REAL_SAMPLE calculus/util.py:292 strict Mul 1 {'ordinary': 44.667, 'cold': 64.877, 'retained': 36.664}
+REAL_SAMPLE calculus/util.py:311 legacy Mul 1 {'ordinary': 80.51, 'cold': 103.955, 'retained': 80.87}
+REAL_SAMPLE core/evalf.py:1102 legacy Piecewise 1 {'ordinary': 65.256, 'cold': 65.507, 'retained': 60.44}
+REAL_SAMPLE core/expr.py:1014 legacy Piecewise 1 {'ordinary': 274.438, 'cold': 305.083, 'retained': 301.388}
+REAL_SAMPLE core/expr.py:1014 miss Zero 1 {'ordinary': 4.076, 'cold': 9.204, 'retained': 4.006}
+REAL_SAMPLE core/expr.py:1014 strict Add 1 {'ordinary': 42.504, 'cold': 30.395, 'retained': 14.021}
+REAL_SAMPLE core/function.py:680 strict Symbol 1 {'ordinary': 3.105, 'cold': 20.781, 'retained': 9.124}
+REAL_SAMPLE functions/elementary/piecewise.py:1460 miss One 1 {'ordinary': 3.696, 'cold': 9.094, 'retained': 4.026}
+REAL_SAMPLE functions/elementary/piecewise.py:1461 miss Zero 1 {'ordinary': 5.128, 'cold': 7.061, 'retained': 3.685}
+REAL_SAMPLE functions/elementary/piecewise.py:1497 miss Zero 1 {'ordinary': 3.445, 'cold': 7.442, 'retained': 3.926}
+REAL_SAMPLE functions/elementary/piecewise.py:1497 strict Symbol 1 {'ordinary': 3.455, 'cold': 23.185, 'retained': 14.181}
+REAL_SAMPLE functions/elementary/piecewise.py:486 miss Zero 1 {'ordinary': 3.606, 'cold': 13.39, 'retained': 3.766}
+REAL_SAMPLE functions/elementary/piecewise.py:486 strict Mul 1 {'ordinary': 18.618, 'cold': 69.844, 'retained': 15.453}
+REAL_SAMPLE functions/elementary/piecewise.py:496 legacy StrictLessThan 1 {'ordinary': 38.196, 'cold': 46.009, 'retained': 35.072}
+REAL_SAMPLE functions/elementary/trigonometric.py:1582 strict Symbol 1 {'ordinary': 4.537, 'cold': 18.607, 'retained': 9.955}
+REAL_SAMPLE functions/elementary/trigonometric.py:3084 legacy Mul 1 {'ordinary': 38.146, 'cold': 45.227, 'retained': 32.308}
+REAL_SAMPLE functions/elementary/trigonometric.py:3084 strict Symbol 1 {'ordinary': 3.856, 'cold': 17.796, 'retained': 9.684}
+REAL_SAMPLE functions/special/delta_functions.py:286 miss One 1 {'ordinary': 3.686, 'cold': 9.064, 'retained': 3.896}
+REAL_SAMPLE solvers/polysys.py:163 miss Zero 1 {'ordinary': 3.555, 'cold': 9.635, 'retained': 3.916}
+REAL_SAMPLE solvers/solvers.py:2009 miss Zero 1 {'ordinary': 3.575, 'cold': 9.034, 'retained': 3.816}

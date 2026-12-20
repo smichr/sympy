@@ -1,0 +1,37 @@
+SymPy 1.15.0.dev0+g842f2ae /workspace/scratch/3e54c57c5067/r_rebased/sympy/__init__.py
+total 1464
+two positional 1038
+one other argument (runtime type unknown) 285
+literal dict 106
+keyword options 17
+literal sequence/iterable 16
+dict comprehension 2
+modules
+solvers 443
+physics 182
+integrals 164
+functions 129
+core 91
+series 79
+simplify 61
+concrete 47
+polys 35
+vector 28
+geometry 25
+stats 25
+holonomic 23
+plotting 23
+sets 20
+parsing 18
+diffgeom 17
+logic 14
+calculus 10
+ntheory 7
+matrices 6
+codegen 4
+tensor 4
+assumptions 3
+algebras 2
+crypto 2
+printing 1
+utilities 1
