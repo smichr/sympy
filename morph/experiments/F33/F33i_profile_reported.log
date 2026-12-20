@@ -1,0 +1,441 @@
+3.13.5 (main, Aug 10 2026, 12:06:59) [GCC 14.2.0] 1.15.0.dev0+g842f2ae /workspace/scratch/3e54c57c5067/r_rebased/sympy/__init__.py
+
+POLICY tail stats {'partial': 12, 'borrowed global views': 25, 'term visits': 1804, 'zero short circuits': 292, 'nested changes': 293, 'borrowed flat maps': 293, 'borrowed flat entries': 265, 'native delta handoffs': 14, 'deferred child deltas': 268, 'deferred retained terms': 979, 'deferred incoming terms': 0, 'provisional factor handoffs': 268, 'changed merges': 646, 'materialized child deltas': 268, 'changed term publications': 0, 'borrowed slices': 622, 'borrowed terms': 979, 'sparse publications': 268, 'merge publications': 268, 'resolved keys': 268, 'resolved certified tails': 268, 'known nonflat maps': 12, 'local normalization boundaries': 12, 'borrowed product certificates': 577, 'avoided product factor checks': 1374, 'certified products': 577, 'retained key visits': 342, 'native boundary publications': 12, 'native boundary changed survivors': 588, 'intersection probes bound': 2425, 'projection key lookups': 1358, 'postings read': 2433, 'node views': 265, 'nested nodes': 1, 'postings': 3, 'index builds': 1, 'single retained handoffs': 11, 'cancellations': 13, 'local product recertifications': 11, 'ordinary changed products': 11, 'borrowed local views': 15}
+         149704 function calls (142659 primitive calls) in 0.064 seconds
+
+   Ordered by: cumulative time
+   List reduced from 166 to 35 due to restriction <35>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       12    0.000    0.000    0.064    0.005 f33h.py:312(run)
+   305/12    0.002    0.000    0.059    0.005 f33h.py:406(sum_node)
+      305    0.001    0.000    0.024    0.000 f33h.py:218(merge_delta)
+       12    0.001    0.000    0.020    0.002 f33h.py:151(merge_boundary)
+ 1804/654    0.003    0.000    0.018    0.000 f33h.py:346(term)
+      285    0.001    0.000    0.013    0.000 {method 'sort' of 'list' objects}
+6992/3346    0.008    0.000    0.012    0.000 basic.py:397(compare)
+       12    0.001    0.000    0.011    0.001 f33h.py:76(resolve)
+      268    0.000    0.000    0.009    0.000 f33e.py:50(materialize)
+      268    0.002    0.000    0.009    0.000 f33e.py:180(publish)
+  905/564    0.001    0.000    0.007    0.000 cache.py:77(wrapper)
+       12    0.001    0.000    0.007    0.001 f33f.py:258(coalesce)
+     2980    0.003    0.000    0.006    0.000 f32z.py:124(add_contribution)
+  427/230    0.001    0.000    0.005    0.000 numbers.py:1303(__new__)
+    14427    0.004    0.000    0.004    0.000 {built-in method builtins.isinstance}
+     4850    0.001    0.000    0.004    0.000 {method 'get' of 'dict' objects}
+     1069    0.001    0.000    0.004    0.000 fractions.py:677(reverse)
+      305    0.002    0.000    0.004    0.000 f33d.py:51(project)
+       12    0.000    0.000    0.004    0.000 f32x.py:41(rules)
+     1743    0.000    0.000    0.004    0.000 {method 'extend' of 'list' objects}
+      525    0.002    0.000    0.003    0.000 f32x.py:37(number)
+      600    0.000    0.000    0.003    0.000 f33h.py:209(<genexpr>)
+      776    0.003    0.000    0.003    0.000 fractions.py:958(__hash__)
+      588    0.001    0.000    0.003    0.000 f33g.py:63(raw_product)
+18470/17319    0.002    0.000    0.003    0.000 basic.py:346(__hash__)
+     6270    0.001    0.000    0.002    0.000 basic.py:98(_cmp_name)
+  960/936    0.000    0.000    0.002    0.000 {built-in method builtins.any}
+      268    0.001    0.000    0.002    0.000 f33f.py:42(skeleton)
+     1376    0.001    0.000    0.002    0.000 fractions.py:203(__new__)
+      259    0.000    0.000    0.002    0.000 sympify.py:124(sympify)
+    20995    0.002    0.000    0.002    0.000 {built-in method builtins.len}
+      427    0.000    0.000    0.001    0.000 numbers.py:1371(_new)
+        5    0.000    0.000    0.001    0.000 operations.py:62(__new__)
+      870    0.001    0.000    0.001    0.000 operations.py:118(_from_args)
+        5    0.000    0.000    0.001    0.000 mul.py:211(flatten)
+
+
+         149704 function calls (142659 primitive calls) in 0.064 seconds
+
+   Ordered by: internal time
+   List reduced from 166 to 35 due to restriction <35>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+6992/3346    0.008    0.000    0.012    0.000 basic.py:397(compare)
+    14427    0.004    0.000    0.004    0.000 {built-in method builtins.isinstance}
+ 1804/654    0.003    0.000    0.018    0.000 f33h.py:346(term)
+      776    0.003    0.000    0.003    0.000 fractions.py:958(__hash__)
+     2980    0.003    0.000    0.006    0.000 f32z.py:124(add_contribution)
+   305/12    0.002    0.000    0.059    0.005 f33h.py:406(sum_node)
+      525    0.002    0.000    0.003    0.000 f32x.py:37(number)
+18470/17319    0.002    0.000    0.003    0.000 basic.py:346(__hash__)
+      268    0.002    0.000    0.009    0.000 f33e.py:180(publish)
+      305    0.002    0.000    0.004    0.000 f33d.py:51(project)
+    20995    0.002    0.000    0.002    0.000 {built-in method builtins.len}
+     1376    0.001    0.000    0.002    0.000 fractions.py:203(__new__)
+      305    0.001    0.000    0.024    0.000 f33h.py:218(merge_delta)
+      588    0.001    0.000    0.003    0.000 f33g.py:63(raw_product)
+     6270    0.001    0.000    0.002    0.000 basic.py:98(_cmp_name)
+     4850    0.001    0.000    0.004    0.000 {method 'get' of 'dict' objects}
+      268    0.001    0.000    0.002    0.000 f33f.py:42(skeleton)
+     1069    0.001    0.000    0.004    0.000 fractions.py:677(reverse)
+  905/564    0.001    0.000    0.007    0.000 cache.py:77(wrapper)
+       12    0.001    0.000    0.020    0.002 f33h.py:151(merge_boundary)
+      870    0.001    0.000    0.001    0.000 operations.py:118(_from_args)
+      285    0.001    0.000    0.013    0.000 {method 'sort' of 'list' objects}
+  427/230    0.001    0.000    0.005    0.000 numbers.py:1303(__new__)
+       12    0.001    0.000    0.011    0.001 f33h.py:76(resolve)
+      774    0.001    0.000    0.001    0.000 fractions.py:760(_add)
+       12    0.001    0.000    0.007    0.001 f33f.py:258(coalesce)
+     4053    0.001    0.000    0.001    0.000 {built-in method __new__ of type object at 0xa06020}
+      197    0.001    0.000    0.001    0.000 numbers.py:4541(sympify_fractions)
+     3237    0.001    0.000    0.001    0.000 fractions.py:1021(__bool__)
+     7825    0.001    0.000    0.001    0.000 expr.py:222(_hashable_content)
+  960/936    0.000    0.000    0.002    0.000 {built-in method builtins.any}
+     1417    0.000    0.000    0.001    0.000 fractions.py:334(_from_coprime_ints)
+      643    0.000    0.000    0.001    0.000 fractions.py:792(_mul)
+     2574    0.000    0.000    0.000    0.000 {method 'index' of 'list' objects}
+     1260    0.000    0.000    0.001    0.000 basic.py:296(__new__)
+
+
+
+POLICY splice stats {'partial': 12, 'borrowed global views': 25, 'term visits': 1804, 'zero short circuits': 292, 'borrowed source Add tails': 293, 'avoided source factor type visits': 473, 'nested changes': 293, 'borrowed flat maps': 293, 'borrowed flat entries': 265, 'native delta handoffs': 14, 'deferred child deltas': 268, 'deferred retained terms': 979, 'deferred incoming terms': 0, 'provisional factor handoffs': 268, 'changed merges': 646, 'materialized child deltas': 268, 'changed term publications': 0, 'borrowed slices': 622, 'borrowed terms': 979, 'sparse publications': 268, 'merge publications': 268, 'resolved keys': 268, 'resolved certified tails': 268, 'known nonflat maps': 12, 'local normalization boundaries': 12, 'borrowed product certificates': 577, 'avoided product factor checks': 1374, 'certified products': 577, 'retained key visits': 342, 'native boundary publications': 12, 'native boundary changed survivors': 588, 'intersection probes bound': 2425, 'projection key lookups': 1358, 'postings read': 2433, 'node views': 265, 'nested nodes': 1, 'postings': 3, 'index builds': 1, 'single retained handoffs': 11, 'cancellations': 13, 'local product recertifications': 11, 'ordinary changed products': 11, 'borrowed local views': 15}
+         147515 function calls (140470 primitive calls) in 0.054 seconds
+
+   Ordered by: cumulative time
+   List reduced from 160 to 35 due to restriction <35>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       12    0.000    0.000    0.054    0.004 f33i.py:251(run)
+   305/12    0.002    0.000    0.052    0.004 f33i.py:359(sum_node)
+      305    0.001    0.000    0.021    0.000 f33h.py:218(merge_delta)
+ 1804/654    0.004    0.000    0.019    0.000 f33i.py:287(term)
+       12    0.001    0.000    0.018    0.002 f33h.py:151(merge_boundary)
+      285    0.001    0.000    0.012    0.000 {method 'sort' of 'list' objects}
+6992/3346    0.007    0.000    0.012    0.000 basic.py:397(compare)
+       12    0.001    0.000    0.010    0.001 f33h.py:76(resolve)
+      268    0.000    0.000    0.007    0.000 f33e.py:50(materialize)
+      268    0.003    0.000    0.007    0.000 f33e.py:180(publish)
+     2980    0.002    0.000    0.006    0.000 f32z.py:124(add_contribution)
+  905/564    0.001    0.000    0.005    0.000 cache.py:77(wrapper)
+     1069    0.001    0.000    0.004    0.000 fractions.py:677(reverse)
+      305    0.002    0.000    0.004    0.000 f33d.py:51(project)
+  427/230    0.001    0.000    0.003    0.000 numbers.py:1303(__new__)
+       12    0.001    0.000    0.003    0.000 f33f.py:258(coalesce)
+18470/17319    0.002    0.000    0.003    0.000 basic.py:346(__hash__)
+     1743    0.000    0.000    0.003    0.000 {method 'extend' of 'list' objects}
+    14075    0.002    0.000    0.002    0.000 {built-in method builtins.isinstance}
+      600    0.000    0.000    0.002    0.000 f33h.py:209(<genexpr>)
+     6270    0.001    0.000    0.002    0.000 basic.py:98(_cmp_name)
+      588    0.000    0.000    0.002    0.000 f33g.py:63(raw_product)
+    21698    0.002    0.000    0.002    0.000 {built-in method builtins.len}
+     4850    0.001    0.000    0.001    0.000 {method 'get' of 'dict' objects}
+      870    0.001    0.000    0.001    0.000 operations.py:118(_from_args)
+  960/936    0.000    0.000    0.001    0.000 {built-in method builtins.any}
+      259    0.000    0.000    0.001    0.000 sympify.py:124(sympify)
+        5    0.000    0.000    0.001    0.000 operations.py:62(__new__)
+      774    0.001    0.000    0.001    0.000 fractions.py:760(_add)
+     1376    0.001    0.000    0.001    0.000 fractions.py:203(__new__)
+      643    0.000    0.000    0.001    0.000 fractions.py:792(_mul)
+      427    0.000    0.000    0.001    0.000 numbers.py:1371(_new)
+        5    0.000    0.000    0.001    0.000 mul.py:211(flatten)
+       12    0.000    0.000    0.001    0.000 f32x.py:41(rules)
+      348    0.000    0.000    0.001    0.000 fractions.py:663(forward)
+
+
+         147515 function calls (140470 primitive calls) in 0.054 seconds
+
+   Ordered by: internal time
+   List reduced from 160 to 35 due to restriction <35>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+6992/3346    0.007    0.000    0.012    0.000 basic.py:397(compare)
+ 1804/654    0.004    0.000    0.019    0.000 f33i.py:287(term)
+      268    0.003    0.000    0.007    0.000 f33e.py:180(publish)
+   305/12    0.002    0.000    0.052    0.004 f33i.py:359(sum_node)
+     2980    0.002    0.000    0.006    0.000 f32z.py:124(add_contribution)
+18470/17319    0.002    0.000    0.003    0.000 basic.py:346(__hash__)
+      305    0.002    0.000    0.004    0.000 f33d.py:51(project)
+    21698    0.002    0.000    0.002    0.000 {built-in method builtins.len}
+    14075    0.002    0.000    0.002    0.000 {built-in method builtins.isinstance}
+      305    0.001    0.000    0.021    0.000 f33h.py:218(merge_delta)
+     6270    0.001    0.000    0.002    0.000 basic.py:98(_cmp_name)
+     4850    0.001    0.000    0.001    0.000 {method 'get' of 'dict' objects}
+     1069    0.001    0.000    0.004    0.000 fractions.py:677(reverse)
+       12    0.001    0.000    0.018    0.002 f33h.py:151(merge_boundary)
+      870    0.001    0.000    0.001    0.000 operations.py:118(_from_args)
+  905/564    0.001    0.000    0.005    0.000 cache.py:77(wrapper)
+     1376    0.001    0.000    0.001    0.000 fractions.py:203(__new__)
+       12    0.001    0.000    0.010    0.001 f33h.py:76(resolve)
+     4053    0.001    0.000    0.001    0.000 {built-in method __new__ of type object at 0xa06020}
+      285    0.001    0.000    0.012    0.000 {method 'sort' of 'list' objects}
+       12    0.001    0.000    0.003    0.000 f33f.py:258(coalesce)
+  427/230    0.001    0.000    0.003    0.000 numbers.py:1303(__new__)
+      774    0.001    0.000    0.001    0.000 fractions.py:760(_add)
+     7825    0.001    0.000    0.001    0.000 expr.py:222(_hashable_content)
+     1417    0.001    0.000    0.001    0.000 fractions.py:334(_from_coprime_ints)
+     1358    0.001    0.000    0.001    0.000 {method 'get' of 'mappingproxy' objects}
+     3237    0.000    0.000    0.000    0.000 fractions.py:1021(__bool__)
+      588    0.000    0.000    0.002    0.000 f33g.py:63(raw_product)
+     2574    0.000    0.000    0.000    0.000 {method 'index' of 'list' objects}
+      643    0.000    0.000    0.001    0.000 fractions.py:792(_mul)
+     1260    0.000    0.000    0.001    0.000 basic.py:296(__new__)
+  960/936    0.000    0.000    0.001    0.000 {built-in method builtins.any}
+       12    0.000    0.000    0.001    0.000 f32x.py:41(rules)
+      269    0.000    0.000    0.001    0.000 {method 'intersection' of 'frozenset' objects}
+      259    0.000    0.000    0.001    0.000 sympify.py:124(sympify)
+
+
+
+POLICY seek stats {'partial': 12, 'borrowed global views': 25, 'term visits': 1804, 'zero short circuits': 292, 'borrowed source Add tails': 293, 'avoided source factor type visits': 473, 'nested changes': 293, 'borrowed flat maps': 293, 'borrowed flat entries': 265, 'native delta handoffs': 14, 'deferred child deltas': 268, 'deferred retained terms': 979, 'deferred incoming terms': 0, 'provisional factor handoffs': 268, 'changed merges': 646, 'materialized child deltas': 268, 'changed term publications': 0, 'borrowed slices': 622, 'borrowed terms': 979, 'sparse publications': 268, 'merge publications': 268, 'resolved keys': 268, 'resolved certified tails': 268, 'known nonflat maps': 12, 'local normalization boundaries': 12, 'borrowed product certificates': 577, 'avoided product factor checks': 1374, 'certified products': 577, 'retained key visits': 342, 'native boundary publications': 12, 'native boundary changed survivors': 588, 'intersection probes bound': 2425, 'projection key lookups': 1358, 'postings read': 2433, 'node views': 265, 'nested nodes': 1, 'postings': 3, 'index builds': 1, 'single retained handoffs': 11, 'cancellations': 13, 'local product recertifications': 11, 'ordinary changed products': 11, 'borrowed local views': 15}
+         154731 function calls (147686 primitive calls) in 0.057 seconds
+
+   Ordered by: cumulative time
+   List reduced from 162 to 35 due to restriction <35>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       12    0.000    0.000    0.057    0.005 f33i.py:251(run)
+   305/12    0.003    0.000    0.056    0.005 f33i.py:359(sum_node)
+      305    0.001    0.000    0.022    0.000 f33h.py:218(merge_delta)
+ 1804/654    0.005    0.000    0.021    0.000 f33i.py:287(term)
+       12    0.001    0.000    0.019    0.002 f33h.py:151(merge_boundary)
+      285    0.001    0.000    0.012    0.000 {method 'sort' of 'list' objects}
+6992/3346    0.007    0.000    0.011    0.000 basic.py:397(compare)
+       12    0.001    0.000    0.010    0.001 f33h.py:76(resolve)
+      268    0.001    0.000    0.008    0.000 f33e.py:50(materialize)
+      268    0.002    0.000    0.007    0.000 f33e.py:180(publish)
+     2980    0.002    0.000    0.006    0.000 f32z.py:124(add_contribution)
+  905/564    0.001    0.000    0.005    0.000 cache.py:77(wrapper)
+     1069    0.001    0.000    0.004    0.000 fractions.py:677(reverse)
+      305    0.002    0.000    0.004    0.000 f33d.py:51(project)
+  427/230    0.001    0.000    0.003    0.000 numbers.py:1303(__new__)
+       12    0.000    0.000    0.003    0.000 f33f.py:258(coalesce)
+     1743    0.000    0.000    0.003    0.000 {method 'extend' of 'list' objects}
+18470/17319    0.002    0.000    0.003    0.000 basic.py:346(__hash__)
+    25306    0.002    0.000    0.002    0.000 {built-in method builtins.len}
+      600    0.000    0.000    0.002    0.000 f33h.py:209(<genexpr>)
+    14075    0.002    0.000    0.002    0.000 {built-in method builtins.isinstance}
+      588    0.000    0.000    0.002    0.000 f33g.py:63(raw_product)
+     6270    0.001    0.000    0.002    0.000 basic.py:98(_cmp_name)
+      870    0.001    0.000    0.002    0.000 operations.py:118(_from_args)
+     1804    0.001    0.000    0.002    0.000 f33i.py:102(sparse_outer)
+      259    0.001    0.000    0.002    0.000 sympify.py:124(sympify)
+     4850    0.001    0.000    0.001    0.000 {method 'get' of 'dict' objects}
+  960/936    0.000    0.000    0.001    0.000 {built-in method builtins.any}
+        5    0.000    0.000    0.001    0.000 operations.py:62(__new__)
+     1376    0.001    0.000    0.001    0.000 fractions.py:203(__new__)
+      643    0.000    0.000    0.001    0.000 fractions.py:792(_mul)
+      774    0.001    0.000    0.001    0.000 fractions.py:760(_add)
+       12    0.000    0.000    0.001    0.000 f32x.py:41(rules)
+        5    0.000    0.000    0.001    0.000 mul.py:211(flatten)
+      427    0.000    0.000    0.001    0.000 numbers.py:1371(_new)
+
+
+         154731 function calls (147686 primitive calls) in 0.057 seconds
+
+   Ordered by: internal time
+   List reduced from 162 to 35 due to restriction <35>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+6992/3346    0.007    0.000    0.011    0.000 basic.py:397(compare)
+ 1804/654    0.005    0.000    0.021    0.000 f33i.py:287(term)
+   305/12    0.003    0.000    0.056    0.005 f33i.py:359(sum_node)
+      268    0.002    0.000    0.007    0.000 f33e.py:180(publish)
+    25306    0.002    0.000    0.002    0.000 {built-in method builtins.len}
+     2980    0.002    0.000    0.006    0.000 f32z.py:124(add_contribution)
+18470/17319    0.002    0.000    0.003    0.000 basic.py:346(__hash__)
+      305    0.002    0.000    0.004    0.000 f33d.py:51(project)
+    14075    0.002    0.000    0.002    0.000 {built-in method builtins.isinstance}
+     6270    0.001    0.000    0.002    0.000 basic.py:98(_cmp_name)
+      305    0.001    0.000    0.022    0.000 f33h.py:218(merge_delta)
+     4850    0.001    0.000    0.001    0.000 {method 'get' of 'dict' objects}
+       12    0.001    0.000    0.019    0.002 f33h.py:151(merge_boundary)
+     1804    0.001    0.000    0.002    0.000 f33i.py:102(sparse_outer)
+     1069    0.001    0.000    0.004    0.000 fractions.py:677(reverse)
+     1376    0.001    0.000    0.001    0.000 fractions.py:203(__new__)
+      870    0.001    0.000    0.002    0.000 operations.py:118(_from_args)
+  905/564    0.001    0.000    0.005    0.000 cache.py:77(wrapper)
+      268    0.001    0.000    0.008    0.000 f33e.py:50(materialize)
+      259    0.001    0.000    0.002    0.000 sympify.py:124(sympify)
+  427/230    0.001    0.000    0.003    0.000 numbers.py:1303(__new__)
+      285    0.001    0.000    0.012    0.000 {method 'sort' of 'list' objects}
+       12    0.001    0.000    0.010    0.001 f33h.py:76(resolve)
+     1417    0.001    0.000    0.001    0.000 fractions.py:334(_from_coprime_ints)
+      774    0.001    0.000    0.001    0.000 fractions.py:760(_add)
+     4053    0.001    0.000    0.001    0.000 {built-in method __new__ of type object at 0xa06020}
+     7825    0.001    0.000    0.001    0.000 expr.py:222(_hashable_content)
+       12    0.000    0.000    0.003    0.000 f33f.py:258(coalesce)
+     2574    0.000    0.000    0.000    0.000 {method 'index' of 'list' objects}
+  960/936    0.000    0.000    0.001    0.000 {built-in method builtins.any}
+     3237    0.000    0.000    0.000    0.000 fractions.py:1021(__bool__)
+      643    0.000    0.000    0.001    0.000 fractions.py:792(_mul)
+     1260    0.000    0.000    0.001    0.000 basic.py:296(__new__)
+      588    0.000    0.000    0.001    0.000 f33h.py:55(canonical_product)
+      588    0.000    0.000    0.002    0.000 f33g.py:63(raw_product)
+
+
+
+POLICY seek-memo stats {'partial': 12, 'borrowed global views': 25, 'term visits': 1804, 'zero short circuits': 292, 'borrowed source Add tails': 293, 'avoided source factor type visits': 473, 'nested changes': 293, 'borrowed flat maps': 293, 'borrowed flat entries': 265, 'native delta handoffs': 14, 'deferred child deltas': 268, 'deferred retained terms': 979, 'deferred incoming terms': 0, 'provisional factor handoffs': 268, 'changed merges': 646, 'materialized child deltas': 268, 'changed term publications': 0, 'borrowed slices': 622, 'borrowed terms': 979, 'sparse publications': 268, 'merge publications': 268, 'resolved keys': 268, 'resolved certified tails': 268, 'known nonflat maps': 12, 'local normalization boundaries': 12, 'borrowed product certificates': 577, 'avoided product factor checks': 1374, 'certified products': 577, 'retained key visits': 342, 'native boundary publications': 12, 'native boundary changed survivors': 588, 'intersection probes bound': 2425, 'projection key lookups': 1358, 'postings read': 2433, 'node views': 265, 'nested nodes': 1, 'postings': 3, 'index builds': 1, 'single retained handoffs': 11, 'cancellations': 13, 'local product recertifications': 11, 'ordinary changed products': 11, 'borrowed local views': 15}
+         155036 function calls (147991 primitive calls) in 0.068 seconds
+
+   Ordered by: cumulative time
+   List reduced from 163 to 35 due to restriction <35>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       12    0.000    0.000    0.068    0.006 f33i.py:251(run)
+   305/12    0.003    0.000    0.067    0.006 f33i.py:359(sum_node)
+      305    0.001    0.000    0.027    0.000 f33h.py:218(merge_delta)
+ 1804/654    0.004    0.000    0.026    0.000 f33i.py:287(term)
+       12    0.001    0.000    0.022    0.002 f33h.py:151(merge_boundary)
+      285    0.001    0.000    0.015    0.000 {method 'sort' of 'list' objects}
+6992/3346    0.010    0.000    0.015    0.000 basic.py:397(compare)
+       12    0.001    0.000    0.013    0.001 f33h.py:76(resolve)
+     2980    0.005    0.000    0.009    0.000 f32z.py:124(add_contribution)
+      268    0.000    0.000    0.007    0.000 f33e.py:50(materialize)
+      268    0.003    0.000    0.007    0.000 f33e.py:180(publish)
+      305    0.000    0.000    0.007    0.000 f33i.py:78(project)
+      305    0.004    0.000    0.006    0.000 f33d.py:51(project)
+  905/564    0.001    0.000    0.005    0.000 cache.py:77(wrapper)
+     1069    0.001    0.000    0.004    0.000 fractions.py:677(reverse)
+    25306    0.004    0.000    0.004    0.000 {built-in method builtins.len}
+  427/230    0.001    0.000    0.003    0.000 numbers.py:1303(__new__)
+       12    0.001    0.000    0.003    0.000 f33f.py:258(coalesce)
+18470/17319    0.002    0.000    0.003    0.000 basic.py:346(__hash__)
+     1743    0.000    0.000    0.003    0.000 {method 'extend' of 'list' objects}
+    14075    0.002    0.000    0.002    0.000 {built-in method builtins.isinstance}
+      600    0.000    0.000    0.002    0.000 f33h.py:209(<genexpr>)
+      588    0.001    0.000    0.002    0.000 f33g.py:63(raw_product)
+     6270    0.001    0.000    0.002    0.000 basic.py:98(_cmp_name)
+     4850    0.001    0.000    0.002    0.000 {method 'get' of 'dict' objects}
+     1804    0.001    0.000    0.001    0.000 f33i.py:102(sparse_outer)
+      774    0.001    0.000    0.001    0.000 fractions.py:760(_add)
+      870    0.001    0.000    0.001    0.000 operations.py:118(_from_args)
+      259    0.000    0.000    0.001    0.000 sympify.py:124(sympify)
+        5    0.000    0.000    0.001    0.000 operations.py:62(__new__)
+  960/936    0.000    0.000    0.001    0.000 {built-in method builtins.any}
+      348    0.000    0.000    0.001    0.000 fractions.py:663(forward)
+        5    0.000    0.000    0.001    0.000 mul.py:211(flatten)
+      643    0.001    0.000    0.001    0.000 fractions.py:792(_mul)
+       12    0.000    0.000    0.001    0.000 f32x.py:41(rules)
+
+
+         155036 function calls (147991 primitive calls) in 0.068 seconds
+
+   Ordered by: internal time
+   List reduced from 163 to 35 due to restriction <35>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+6992/3346    0.010    0.000    0.015    0.000 basic.py:397(compare)
+     2980    0.005    0.000    0.009    0.000 f32z.py:124(add_contribution)
+      305    0.004    0.000    0.006    0.000 f33d.py:51(project)
+ 1804/654    0.004    0.000    0.026    0.000 f33i.py:287(term)
+    25306    0.004    0.000    0.004    0.000 {built-in method builtins.len}
+   305/12    0.003    0.000    0.067    0.006 f33i.py:359(sum_node)
+      268    0.003    0.000    0.007    0.000 f33e.py:180(publish)
+18470/17319    0.002    0.000    0.003    0.000 basic.py:346(__hash__)
+    14075    0.002    0.000    0.002    0.000 {built-in method builtins.isinstance}
+      305    0.001    0.000    0.027    0.000 f33h.py:218(merge_delta)
+     6270    0.001    0.000    0.002    0.000 basic.py:98(_cmp_name)
+     4850    0.001    0.000    0.002    0.000 {method 'get' of 'dict' objects}
+     1069    0.001    0.000    0.004    0.000 fractions.py:677(reverse)
+     1804    0.001    0.000    0.001    0.000 f33i.py:102(sparse_outer)
+       12    0.001    0.000    0.022    0.002 f33h.py:151(merge_boundary)
+  905/564    0.001    0.000    0.005    0.000 cache.py:77(wrapper)
+      285    0.001    0.000    0.015    0.000 {method 'sort' of 'list' objects}
+     7825    0.001    0.000    0.001    0.000 expr.py:222(_hashable_content)
+      870    0.001    0.000    0.001    0.000 operations.py:118(_from_args)
+     1376    0.001    0.000    0.001    0.000 fractions.py:203(__new__)
+       12    0.001    0.000    0.013    0.001 f33h.py:76(resolve)
+      774    0.001    0.000    0.001    0.000 fractions.py:760(_add)
+  427/230    0.001    0.000    0.003    0.000 numbers.py:1303(__new__)
+     1417    0.001    0.000    0.001    0.000 fractions.py:334(_from_coprime_ints)
+      643    0.001    0.000    0.001    0.000 fractions.py:792(_mul)
+      588    0.001    0.000    0.002    0.000 f33g.py:63(raw_product)
+      776    0.001    0.000    0.001    0.000 fractions.py:958(__hash__)
+     4053    0.001    0.000    0.001    0.000 {built-in method __new__ of type object at 0xa06020}
+       12    0.001    0.000    0.003    0.000 f33f.py:258(coalesce)
+     2574    0.000    0.000    0.000    0.000 {method 'index' of 'list' objects}
+     3237    0.000    0.000    0.000    0.000 fractions.py:1021(__bool__)
+     2369    0.000    0.000    0.000    0.000 {built-in method math.gcd}
+       12    0.000    0.000    0.001    0.000 f32x.py:41(rules)
+     1260    0.000    0.000    0.001    0.000 basic.py:296(__new__)
+      269    0.000    0.000    0.001    0.000 {method 'intersection' of 'frozenset' objects}
+
+
+
+POLICY suffix stats {'partial': 12, 'borrowed global views': 25, 'term visits': 1804, 'zero short circuits': 292, 'borrowed source Add tails': 293, 'avoided source factor type visits': 473, 'nested changes': 293, 'borrowed flat maps': 293, 'borrowed flat entries': 265, 'native delta handoffs': 14, 'deferred child deltas': 268, 'deferred retained terms': 979, 'deferred incoming terms': 0, 'provisional factor handoffs': 268, 'changed merges': 646, 'flat signature skips': 309, 'borrowed signature prefix factors': 446, 'materialized child deltas': 268, 'changed term publications': 0, 'borrowed slices': 622, 'borrowed terms': 979, 'sparse publications': 268, 'merge publications': 268, 'resolved keys': 268, 'resolved certified tails': 268, 'known nonflat maps': 12, 'local normalization boundaries': 12, 'borrowed product certificates': 577, 'avoided product factor checks': 1374, 'certified products': 577, 'retained key visits': 342, 'native boundary publications': 12, 'native boundary changed survivors': 588, 'intersection probes bound': 2425, 'projection key lookups': 1358, 'postings read': 2433, 'node views': 265, 'nested nodes': 1, 'postings': 3, 'index builds': 1, 'single retained handoffs': 11, 'cancellations': 13, 'local product recertifications': 11, 'ordinary changed products': 11, 'borrowed local views': 15}
+         148267 function calls (141222 primitive calls) in 0.055 seconds
+
+   Ordered by: cumulative time
+   List reduced from 160 to 35 due to restriction <35>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       12    0.000    0.000    0.055    0.005 f33i.py:251(run)
+   305/12    0.002    0.000    0.053    0.004 f33i.py:359(sum_node)
+      305    0.001    0.000    0.023    0.000 f33h.py:218(merge_delta)
+ 1804/654    0.004    0.000    0.021    0.000 f33i.py:287(term)
+       12    0.001    0.000    0.020    0.002 f33h.py:151(merge_boundary)
+      285    0.001    0.000    0.013    0.000 {method 'sort' of 'list' objects}
+6992/3346    0.008    0.000    0.012    0.000 basic.py:397(compare)
+       12    0.001    0.000    0.009    0.001 f33h.py:76(resolve)
+      268    0.000    0.000    0.007    0.000 f33e.py:50(materialize)
+      268    0.002    0.000    0.007    0.000 f33e.py:180(publish)
+     2980    0.002    0.000    0.006    0.000 f32z.py:124(add_contribution)
+  905/564    0.001    0.000    0.005    0.000 cache.py:77(wrapper)
+     1069    0.001    0.000    0.004    0.000 fractions.py:677(reverse)
+      305    0.002    0.000    0.004    0.000 f33d.py:51(project)
+  427/230    0.001    0.000    0.003    0.000 numbers.py:1303(__new__)
+18470/17319    0.002    0.000    0.002    0.000 basic.py:346(__hash__)
+     1743    0.000    0.000    0.002    0.000 {method 'extend' of 'list' objects}
+    12255    0.002    0.000    0.002    0.000 {built-in method builtins.isinstance}
+    25574    0.002    0.000    0.002    0.000 {built-in method builtins.len}
+      600    0.000    0.000    0.002    0.000 f33h.py:209(<genexpr>)
+     6270    0.001    0.000    0.002    0.000 basic.py:98(_cmp_name)
+      588    0.000    0.000    0.002    0.000 f33g.py:63(raw_product)
+     1804    0.001    0.000    0.002    0.000 f33i.py:102(sparse_outer)
+     4850    0.001    0.000    0.002    0.000 {method 'get' of 'dict' objects}
+      870    0.001    0.000    0.001    0.000 operations.py:118(_from_args)
+       12    0.000    0.000    0.001    0.000 f33i.py:197(coalesce)
+      259    0.000    0.000    0.001    0.000 sympify.py:124(sympify)
+        5    0.000    0.000    0.001    0.000 operations.py:62(__new__)
+      774    0.001    0.000    0.001    0.000 fractions.py:760(_add)
+      348    0.000    0.000    0.001    0.000 fractions.py:663(forward)
+     1376    0.001    0.000    0.001    0.000 fractions.py:203(__new__)
+      643    0.000    0.000    0.001    0.000 fractions.py:792(_mul)
+        5    0.000    0.000    0.001    0.000 mul.py:211(flatten)
+       12    0.000    0.000    0.001    0.000 f32x.py:41(rules)
+      427    0.000    0.000    0.001    0.000 numbers.py:1371(_new)
+
+
+         148267 function calls (141222 primitive calls) in 0.055 seconds
+
+   Ordered by: internal time
+   List reduced from 160 to 35 due to restriction <35>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+6992/3346    0.008    0.000    0.012    0.000 basic.py:397(compare)
+ 1804/654    0.004    0.000    0.021    0.000 f33i.py:287(term)
+   305/12    0.002    0.000    0.053    0.004 f33i.py:359(sum_node)
+     2980    0.002    0.000    0.006    0.000 f32z.py:124(add_contribution)
+    25574    0.002    0.000    0.002    0.000 {built-in method builtins.len}
+      268    0.002    0.000    0.007    0.000 f33e.py:180(publish)
+18470/17319    0.002    0.000    0.002    0.000 basic.py:346(__hash__)
+      305    0.002    0.000    0.004    0.000 f33d.py:51(project)
+    12255    0.002    0.000    0.002    0.000 {built-in method builtins.isinstance}
+      305    0.001    0.000    0.023    0.000 f33h.py:218(merge_delta)
+     6270    0.001    0.000    0.002    0.000 basic.py:98(_cmp_name)
+      285    0.001    0.000    0.013    0.000 {method 'sort' of 'list' objects}
+     4850    0.001    0.000    0.002    0.000 {method 'get' of 'dict' objects}
+       12    0.001    0.000    0.020    0.002 f33h.py:151(merge_boundary)
+     1804    0.001    0.000    0.002    0.000 f33i.py:102(sparse_outer)
+     1069    0.001    0.000    0.004    0.000 fractions.py:677(reverse)
+      870    0.001    0.000    0.001    0.000 operations.py:118(_from_args)
+     1376    0.001    0.000    0.001    0.000 fractions.py:203(__new__)
+  905/564    0.001    0.000    0.005    0.000 cache.py:77(wrapper)
+  427/230    0.001    0.000    0.003    0.000 numbers.py:1303(__new__)
+       12    0.001    0.000    0.009    0.001 f33h.py:76(resolve)
+     4053    0.001    0.000    0.001    0.000 {built-in method __new__ of type object at 0xa06020}
+      774    0.001    0.000    0.001    0.000 fractions.py:760(_add)
+     7825    0.001    0.000    0.001    0.000 expr.py:222(_hashable_content)
+     1358    0.000    0.000    0.001    0.000 {method 'get' of 'mappingproxy' objects}
+     1417    0.000    0.000    0.001    0.000 fractions.py:334(_from_coprime_ints)
+     2574    0.000    0.000    0.000    0.000 {method 'index' of 'list' objects}
+      643    0.000    0.000    0.001    0.000 fractions.py:792(_mul)
+     3237    0.000    0.000    0.000    0.000 fractions.py:1021(__bool__)
+     1336    0.000    0.000    0.001    0.000 <frozen abc>:117(__instancecheck__)
+      588    0.000    0.000    0.002    0.000 f33g.py:63(raw_product)
+      269    0.000    0.000    0.001    0.000 {method 'intersection' of 'frozenset' objects}
+     1260    0.000    0.000    0.001    0.000 basic.py:296(__new__)
+       12    0.000    0.000    0.001    0.000 f33i.py:197(coalesce)
+      588    0.000    0.000    0.001    0.000 f33i.py:157(signature)
+
+
