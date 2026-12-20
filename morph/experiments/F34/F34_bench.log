@@ -1,0 +1,25 @@
+3.13.5 (main, Aug 10 2026, 12:06:59) [GCC 14.2.0] 1.15.0.dev0+g842f2ae /workspace/scratch/3e54c57c5067/r_rebased/sympy/__init__.py
+reported-single cold 3 {'ordinary': 89.067, 'F34': 3.5131, 'F33m': 3.8669} structural differences {'ordinary': 0, 'F34': 0, 'F33m': 0} last paths {'F34': 'anchored'}
+reported-single retained 3 {'ordinary': 83.8955, 'F34': 1.2617, 'F33m': 1.4124} structural differences {'ordinary': 0, 'F34': 0, 'F33m': 0} last paths {'F34': 'anchored'}
+reported-single F34 KiB retained/peak [164.08, 217.86]
+reported-single F33m KiB retained/peak [131.48, 210.77]
+reported-partial cold 3 {'ordinary': 1042.4157, 'F34': 20.5249, 'F33m': 21.5235} structural differences {'ordinary': 0, 'F34': 0, 'F33m': 0} last paths {'F34': 'anchored'}
+reported-partial retained 3 {'ordinary': 1068.4892, 'F34': 22.3385, 'F33m': 19.053} structural differences {'ordinary': 0, 'F34': 0, 'F33m': 0} last paths {'F34': 'anchored'}
+reported-partial F34 KiB retained/peak [166.12, 558.15]
+reported-partial F33m KiB retained/peak [134.27, 582.54]
+reported-full cold 1 {'ordinary': 7348.3748, 'F34': 23.0768, 'F33m': 22.817} structural differences {'ordinary': 0, 'F34': 0, 'F33m': 0} last paths {'F34': 'strict'}
+reported-full retained 1 {'ordinary': 6095.6692, 'F34': 17.5979, 'F33m': 17.1892} structural differences {'ordinary': 0, 'F34': 0, 'F33m': 0} last paths {'F34': 'strict'}
+reported-full F34 KiB retained/peak [187.01, 575.41]
+reported-full F33m KiB retained/peak [81.59, 246.96]
+flat-sparse cold 3 {'ordinary': 9.0958, 'F34': 1.2931, 'F33m': 7.1732} structural differences {'ordinary': 0, 'F34': 0, 'F33m': 0} last paths {'F34': 'strict'}
+flat-sparse retained 3 {'ordinary': 8.0914, 'F34': 0.3201, 'F33m': 4.799} structural differences {'ordinary': 0, 'F34': 0, 'F33m': 0} last paths {'F34': 'strict'}
+flat-sparse F34 KiB retained/peak [99.08, 150.18]
+flat-sparse F33m KiB retained/peak [57.58, 174.14]
+anchored cold 3 {'ordinary': 39.8747, 'F34': 10.0021, 'F33m': 15.8575} structural differences {'ordinary': 0, 'F34': 0, 'F33m': 0} last paths {'F34': 'anchored'}
+anchored retained 3 {'ordinary': 39.9804, 'F34': 8.3105, 'F33m': 15.4098} structural differences {'ordinary': 0, 'F34': 0, 'F33m': 0} last paths {'F34': 'anchored'}
+anchored F34 KiB retained/peak [164.99, 673.94]
+anchored F33m KiB retained/peak [159.02, 639.65]
+fallback cold 3 {'ordinary': 20.6804, 'F34': 21.0505, 'F33m': 9.5406} structural differences {'ordinary': 0, 'F34': 0, 'F33m': 12} last paths {'F34': 'legacy'}
+fallback retained 3 {'ordinary': 21.1725, 'F34': 22.1101, 'F33m': 8.8687} structural differences {'ordinary': 0, 'F34': 0, 'F33m': 12} last paths {'F34': 'legacy'}
+fallback F34 KiB retained/peak [16.95, 453.76]
+fallback F33m KiB retained/peak [16.46, 192.89]
