@@ -1,0 +1,2 @@
+3.13.5 (main, Aug 10 2026, 12:06:59) [GCC 14.2.0] 1.15.0.dev0+g842f2ae /workspace/scratch/3e54c57c5067/r_rebased/sympy/__init__.py
+reported/partial/12 isolated sort batches 12 entries 930 median ms {'adaptive': 3.2739, 'control': 3.2327, 'head': 1.8041, 'head2': 1.0998, 'shallow': 1.4893}
