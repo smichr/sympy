@@ -158,6 +158,18 @@ def test_heurisch_polynomial_trial():
     assert heurisch(g.diff(x), x, degree_offset=1) == g
 
 
+def test_heurisch_rational_trial():
+    for g in (
+        exp(x)*sin(x)/(x + 1)**2 + log(x + 1),
+        x**2*log(x)/(x + 1)**2,
+        exp(x)/(x**2 + 1) + atan(x),
+    ):
+        f = g.diff(x)
+        result = heurisch(f, x)
+        assert result is not None
+        assert simplify(result.diff(x) - f) == 0
+
+
 def test_heurisch_radicals():
     assert heurisch(1/sqrt(x), x) == 2*sqrt(x)
     assert heurisch(1/sqrt(x)**3, x) == -2/sqrt(x)

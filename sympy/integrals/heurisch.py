@@ -755,24 +755,45 @@ def heurisch(f, x, rewrite=False, hints=None, mappings=None, retries=3,
                 # Non-polynomial expressions should not reach this stage.
                 raise PolynomialError
 
-        # For a polynomial trial over QQ with polynomial derivation, form
-        # F - D(N) directly in the polynomial ring instead of building
-        # a symbolic expression for the trial numerator N.
-        native = (poly_denom == S.One and Q == S.One and denom == S.One
-                  and not log_part and not atan_part)
-        if native:
-            try:
-                find_non_syms(F)
-                for d in numers.values():
+        # Establish whether all the known polynomials have rational
+        # coefficients before constructing the trial.
+        try:
+            for e in (P, Q, denom, poly_denom, *numers.values()):
+                find_non_syms(e)
+            logs_atans = []
+            if not non_syms:
+                for c, g in log_part + atan_part:
+                    n, d = _derivation(g).as_numer_denom()
+                    find_non_syms(n)
                     find_non_syms(d)
-            except PolynomialError:
-                native = False
-            else:
-                # Other ground fields retain the symbolic path.
-                native = not non_syms
-            non_syms.clear()
+                    logs_atans.append((c, n, d))
+        except PolynomialError:
+            native = False
+        else:
+            native = not non_syms
+        non_syms.clear()
 
         if native:
+            base = PolyRing(V, QQ)
+            try:
+                p, qf, scale, q = map(base.from_expr, (P, Q, denom, poly_denom))
+                ds = [(V.index(v), base.from_expr(d)) for v, d in numers.items()]
+                extras = [(c, base.from_expr(n), base.from_expr(d))
+                          for c, n, d in logs_atans]
+            except ValueError:
+                native = False
+
+        if native:
+            dq = sum((d*q.diff(i) for i, d in ds), base.zero)
+
+            # Clear the denominators of
+            # P*denom/Q - D(N)/q + N*D(q)/q**2 - sum(c*D(g)).
+            # Only known polynomials are involved in the common denominator.
+            dq, qd = dq.cancel(q*q)
+            extras = [(c, *n.cancel(d)) for c, n, d in extras]
+            L = reduce(lambda a, b: a.lcm(b),
+                       (qf, q, qd, *(d for c, n, d in extras)))
+
             coeff_ring = PolyRing(poly_coeffs, QQ)
             # Inactive generators still constrain the coefficient equations.
             ring = PolyRing(V, coeff_ring)
@@ -781,9 +802,15 @@ def heurisch(f, x, rewrite=False, hints=None, mappings=None, retries=3,
                 powers = m.as_powers_dict()
                 trial[tuple(int(powers.get(v, 0)) for v in V)] = c
             N = ring.from_dict(trial)
-            numer = ring.from_expr(F)
-            for v, d in numers.items():
-                numer -= ring.from_expr(d)*N.diff(V.index(v))
+            numer = (p*scale*L.exquo(qf)).set_ring(ring)
+            lq = L.exquo(q)
+            for i, d in ds:
+                numer -= (d*lq).set_ring(ring)*N.diff(i)
+            if dq:
+                numer += (dq*L.exquo(qd)).set_ring(ring)*N
+            for c, n, d in extras:
+                numer -= (n*L.exquo(d)).set_ring(ring).mul_ground(
+                    coeff_ring.from_expr(c))
         else:
             # TODO: Currently it's better to use symbolic expressions here instead
             # of rational functions, because it's simpler and FracElement doesn't
