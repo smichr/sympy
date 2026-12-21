@@ -698,9 +698,6 @@ def heurisch(f, x, rewrite=False, hints=None, mappings=None, retries=3,
     else:
         monoms = tuple(ordered(itermonomials(active, A + B + degree_offset)))
 
-    A_coeffs = _symbols('A', len(monoms))
-    poly_part = Add(*(c*m for c, m in zip(A_coeffs, monoms)))
-
     reducibles = set()
 
     for poly in ordered(polys):
@@ -709,7 +706,7 @@ def heurisch(f, x, rewrite=False, hints=None, mappings=None, retries=3,
         reducibles.update(fact for fact, mul in factors)
 
     def _integrate(field=None):
-        poly_coeffs = A_coeffs.copy()
+        poly_coeffs = _symbols('A', len(monoms))
 
         atans = set()
         pairs = set()
@@ -863,11 +860,8 @@ def heurisch(f, x, rewrite=False, hints=None, mappings=None, retries=3,
                 numer -= lift(n*L.exquo(d)).mul_ground(
                     coeff_ring.from_expr(c))
         else:
-            # TODO: Currently it's better to use symbolic expressions here instead
-            # of rational functions, because it's simpler and FracElement doesn't
-            # give big speed improvement yet. This is because cancellation is slow
-            # due to slow polynomial GCD algorithms. If this gets improved then
-            # revise this code.
+            # Fall back to symbolic construction when native polynomial
+            # arithmetic is not suitable.
             poly_part = Add(*(c*m for c, m in zip(poly_coeffs, monoms)))
             candidate = (
                 poly_part/poly_denom

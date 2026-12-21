@@ -255,6 +255,7 @@ def test_heurisch_hacking():
 def test_heurisch_function():
     assert heurisch(f(x), x) is None
 
+
 def test_heurisch_function_derivative():
     df = diff(f(x), x)
 
