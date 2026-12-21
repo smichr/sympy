@@ -35,6 +35,7 @@ from sympy.polys import quo, gcd, lcm, factor_list, cancel, PolynomialError
 from sympy.polys.monomials import itermonomials
 from sympy.polys.polyroots import root_factors
 
+from sympy.polys.domains import QQ
 from sympy.polys.rings import PolyRing
 from sympy.polys.solvers import solve_lin_sys
 from sympy.polys.constructor import construct_domain
@@ -672,9 +673,6 @@ def heurisch(f, x, rewrite=False, hints=None, mappings=None, retries=3,
 
     poly_coeffs = _symbols('A', len(monoms))
 
-    poly_part = Add(*[ poly_coeffs[i]*monomial
-        for i, monomial in enumerate(monoms) ])
-
     reducibles = set()
 
     for poly in ordered(polys):
@@ -730,24 +728,15 @@ def heurisch(f, x, rewrite=False, hints=None, mappings=None, retries=3,
         for poly, b in reversed(list(zip(ordered(irreducibles), B))):
             if poly.has(*active) and not (inactive and poly.has(*inactive)):
                 poly_coeffs.append(b)
-                log_part.append(b * log(poly))
+                log_part.append((b, log(poly)))
 
         for poly, c in reversed(list(zip(ordered(atans), C))):
             if poly.has(*active) and not (inactive and poly.has(*inactive)):
                 poly_coeffs.append(c)
-                atan_part.append(c * poly)
+                atan_part.append((c, poly))
 
-        # TODO: Currently it's better to use symbolic expressions here instead
-        # of rational functions, because it's simpler and FracElement doesn't
-        # give big speed improvement yet. This is because cancellation is slow
-        # due to slow polynomial GCD algorithms. If this gets improved then
-        # revise this code.
-        candidate = poly_part/poly_denom + Add(*log_part) + Add(*atan_part)
-        h = F - _derivation(candidate) / denom
-        raw_numer = h.as_numer_denom()[0]
-
-        # Rewrite raw_numer as a polynomial in K[coeffs][V] where K is a field
-        # that we have to determine. We can't use simply atoms() because log(3),
+        # Determine the ground field K for a polynomial in K[coeffs][V].
+        # We can't use simply atoms() because log(3),
         # sqrt(y) and similar expressions can appear, leading to non-trivial
         # domains.
         syms = set(poly_coeffs) | set(V)
@@ -766,27 +755,83 @@ def heurisch(f, x, rewrite=False, hints=None, mappings=None, retries=3,
                 # Non-polynomial expressions should not reach this stage.
                 raise PolynomialError
 
-        try:
-            find_non_syms(raw_numer)
-        except PolynomialError:
-            return None
-        else:
-            ground, _ = construct_domain(non_syms, field=True)
+        # For a polynomial trial over QQ with polynomial derivation, form
+        # F - D(N) directly in the polynomial ring instead of building
+        # a symbolic expression for the trial numerator N.
+        native = (poly_denom == S.One and Q == S.One and denom == S.One
+                  and not log_part and not atan_part)
+        if native:
+            try:
+                find_non_syms(F)
+                for d in numers.values():
+                    find_non_syms(d)
+            except PolynomialError:
+                native = False
+            else:
+                # Other ground fields retain the symbolic path.
+                native = not non_syms
+            non_syms.clear()
 
-        coeff_ring = PolyRing(poly_coeffs, ground)
-        # Inactive generators still constrain the coefficient equations.
-        ring = PolyRing(V, coeff_ring)
-        try:
-            numer = ring.from_expr(raw_numer)
-        except ValueError:
-            raise PolynomialError
+        if native:
+            coeff_ring = PolyRing(poly_coeffs, QQ)
+            # Inactive generators still constrain the coefficient equations.
+            ring = PolyRing(V, coeff_ring)
+            trial = {}
+            for c, m in zip(coeff_ring.gens, monoms):
+                powers = m.as_powers_dict()
+                trial[tuple(int(powers.get(v, 0)) for v in V)] = c
+            N = ring.from_dict(trial)
+            numer = ring.from_expr(F)
+            for v, d in numers.items():
+                numer -= ring.from_expr(d)*N.diff(V.index(v))
+        else:
+            # TODO: Currently it's better to use symbolic expressions here instead
+            # of rational functions, because it's simpler and FracElement doesn't
+            # give big speed improvement yet. This is because cancellation is slow
+            # due to slow polynomial GCD algorithms. If this gets improved then
+            # revise this code.
+            poly_part = Add(*(c*m for c, m in zip(poly_coeffs, monoms)))
+            candidate = (
+                poly_part/poly_denom
+                + Add(*(b*g for b, g in log_part))
+                + Add(*(c*g for c, g in atan_part))
+            )
+            h = F - _derivation(candidate) / denom
+            raw_numer = h.as_numer_denom()[0]
+
+            try:
+                find_non_syms(raw_numer)
+            except PolynomialError:
+                return None
+            else:
+                ground, _ = construct_domain(non_syms, field=True)
+
+            coeff_ring = PolyRing(poly_coeffs, ground)
+            # Inactive generators still constrain the coefficient equations.
+            ring = PolyRing(V, coeff_ring)
+            try:
+                numer = ring.from_expr(raw_numer)
+            except ValueError:
+                raise PolynomialError
         solution = solve_lin_sys(numer.coeffs(), coeff_ring, _raw=False)
 
         if solution is None:
             return None
-        else:
-            return candidate.xreplace(solution).xreplace(
-                dict(zip(poly_coeffs, [S.Zero]*len(poly_coeffs))))
+        # Build only the surviving basis terms. Free coefficients in the
+        # linear solution are set to zero, just as in the symbolic path.
+        zero = dict.fromkeys(poly_coeffs, S.Zero)
+
+        def solved_part(pairs):
+            terms = []
+            for c, g in pairs:
+                if c in solution:
+                    a = solution[c].xreplace(zero)
+                    if a != S.Zero:
+                        terms.append(a*g)
+            return Add(*terms)
+
+        return (solved_part(zip(poly_coeffs, monoms))/poly_denom
+                + solved_part(log_part) + solved_part(atan_part))
 
     if all(isinstance(_, Symbol) for _ in V):
         more_free = F.free_symbols - set(V)

@@ -152,6 +152,12 @@ def test_heurisch_mixed():
     assert heurisch(sin(x/sqrt(-x)), x) == 2*x*cos(x/sqrt(-x))/sqrt(-x) - 2*sin(x/sqrt(-x))
 
 
+def test_heurisch_polynomial_trial():
+    # The trial basis contains many terms that vanish in the solution.
+    g = x**2*exp(x)*sin(x)
+    assert heurisch(g.diff(x), x, degree_offset=1) == g
+
+
 def test_heurisch_radicals():
     assert heurisch(1/sqrt(x), x) == 2*sqrt(x)
     assert heurisch(1/sqrt(x)**3, x) == -2/sqrt(x)
