@@ -698,7 +698,8 @@ def heurisch(f, x, rewrite=False, hints=None, mappings=None, retries=3,
     else:
         monoms = tuple(ordered(itermonomials(active, A + B + degree_offset)))
 
-    poly_coeffs = _symbols('A', len(monoms))
+    A_coeffs = _symbols('A', len(monoms))
+    poly_part = Add(*(c*m for c, m in zip(A_coeffs, monoms)))
 
     reducibles = set()
 
@@ -708,6 +709,8 @@ def heurisch(f, x, rewrite=False, hints=None, mappings=None, retries=3,
         reducibles.update(fact for fact, mul in factors)
 
     def _integrate(field=None):
+        poly_coeffs = A_coeffs.copy()
+
         atans = set()
         pairs = set()
 
