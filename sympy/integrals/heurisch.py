@@ -9,7 +9,7 @@ from sympy.core.basic import Basic
 from sympy.core.mul import Mul
 from sympy.core.symbol import Wild, Dummy, Symbol
 from sympy.core.basic import sympify
-from sympy.core.numbers import Rational, pi, I
+from sympy.core.numbers import Rational, pi, I, Float
 from sympy.core.relational import Eq, Ne
 from sympy.core.singleton import S
 from sympy.core.sorting import ordered
@@ -35,7 +35,6 @@ from sympy.polys import quo, gcd, lcm, factor_list, cancel, PolynomialError
 from sympy.polys.monomials import itermonomials
 from sympy.polys.polyroots import root_factors
 
-from sympy.polys.domains import QQ
 from sympy.polys.rings import PolyRing
 from sympy.polys.solvers import solve_lin_sys
 from sympy.polys.constructor import construct_domain
@@ -755,26 +754,34 @@ def heurisch(f, x, rewrite=False, hints=None, mappings=None, retries=3,
                 # Non-polynomial expressions should not reach this stage.
                 raise PolynomialError
 
-        # Establish whether all the known polynomials have rational
-        # coefficients before constructing the trial.
+        # Determine the field from the known polynomials before
+        # constructing the trial.
+        known = [P, Q, denom, poly_denom, *numers.values()]
+        logs_atans = []
+        for c, g in log_part + atan_part:
+            n, d = _derivation(g).as_numer_denom()
+            logs_atans.append((c, n, d))
+            known.extend((n, d))
         try:
-            for e in (P, Q, denom, poly_denom, *numers.values()):
+            for e in known:
                 find_non_syms(e)
-            logs_atans = []
-            if not non_syms:
-                for c, g in log_part + atan_part:
-                    n, d = _derivation(g).as_numer_denom()
-                    find_non_syms(n)
-                    find_non_syms(d)
-                    logs_atans.append((c, n, d))
         except PolynomialError:
             native = False
         else:
-            native = not non_syms
+            ground, _ = construct_domain(non_syms, field=True)
+            if ground.is_EX and non_syms and all(
+                    e.is_number and e.is_algebraic is True for e in non_syms):
+                ground, _ = construct_domain(non_syms, field=True, extension=True)
+            native = ground.is_Exact
+            if native and ground.is_EX:
+                # EX can absorb non-polynomial expressions involving V as
+                # coefficients, and can also contain inexact numbers.
+                native = (not any(e.has(Float) for e in non_syms)
+                          and all(e.is_polynomial(*V) for e in known))
         non_syms.clear()
 
         if native:
-            base = PolyRing(V, QQ)
+            base = PolyRing(V, ground)
             try:
                 p, qf, scale, q = map(base.from_expr, (P, Q, denom, poly_denom))
                 ds = [(V.index(v), base.from_expr(d)) for v, d in numers.items()]
@@ -794,7 +801,7 @@ def heurisch(f, x, rewrite=False, hints=None, mappings=None, retries=3,
             L = reduce(lambda a, b: a.lcm(b),
                        (qf, q, qd, *(d for c, n, d in extras)))
 
-            coeff_ring = PolyRing(poly_coeffs, QQ)
+            coeff_ring = PolyRing(poly_coeffs, ground)
             # Inactive generators still constrain the coefficient equations.
             ring = PolyRing(V, coeff_ring)
             trial = {}
@@ -802,14 +809,19 @@ def heurisch(f, x, rewrite=False, hints=None, mappings=None, retries=3,
                 powers = m.as_powers_dict()
                 trial[tuple(int(powers.get(v, 0)) for v in V)] = c
             N = ring.from_dict(trial)
-            numer = (p*scale*L.exquo(qf)).set_ring(ring)
+
+            def lift(poly):
+                return ring.from_dict({
+                    m: coeff_ring.ground_new(c) for m, c in poly.items()})
+
+            numer = lift(p*scale*L.exquo(qf))
             lq = L.exquo(q)
             for i, d in ds:
-                numer -= (d*lq).set_ring(ring)*N.diff(i)
+                numer -= lift(d*lq)*N.diff(i)
             if dq:
-                numer += (dq*L.exquo(qd)).set_ring(ring)*N
+                numer += lift(dq*L.exquo(qd))*N
             for c, n, d in extras:
-                numer -= (n*L.exquo(d)).set_ring(ring).mul_ground(
+                numer -= lift(n*L.exquo(d)).mul_ground(
                     coeff_ring.from_expr(c))
         else:
             # TODO: Currently it's better to use symbolic expressions here instead

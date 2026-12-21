@@ -170,6 +170,15 @@ def test_heurisch_rational_trial():
         assert simplify(result.diff(x) - f) == 0
 
 
+def test_heurisch_trial_coefficient_fields():
+    for a in (y, sqrt(2), y + sqrt(y), 1 + I):
+        g = exp(x)/(x + a)**2
+        f = g.diff(x)
+        result = heurisch(f, x)
+        assert result is not None
+        assert simplify(result.diff(x) - f) == 0
+
+
 def test_heurisch_radicals():
     assert heurisch(1/sqrt(x), x) == 2*sqrt(x)
     assert heurisch(1/sqrt(x)**3, x) == -2/sqrt(x)
