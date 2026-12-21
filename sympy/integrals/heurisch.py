@@ -34,6 +34,7 @@ from sympy.utilities.iterables import uniq
 from sympy.polys import quo, gcd, lcm, factor_list, cancel, PolynomialError
 from sympy.polys.monomials import itermonomials
 from sympy.polys.polyroots import root_factors
+from sympy.polys.polyerrors import CoercionFailed
 
 from sympy.polys.rings import PolyRing
 from sympy.polys.solvers import solve_lin_sys
@@ -317,6 +318,33 @@ def _prune_generators(F, denom, numers, inactive):
             return numers
         numers = {w: d for w, d in numers.items() if w not in remove}
         inactive = inactive | remove
+
+
+def _small_algebraic_field(coeffs):
+    """Conservatively bound the degree before constructing a number field."""
+    degree = 1
+    pending = list(coeffs)
+    seen = set()
+    while pending:
+        e = pending.pop()
+        if e.is_Rational or e in seen:
+            continue
+        seen.add(e)
+        if e.is_Add or e.is_Mul:
+            pending.extend(e.args)
+        elif e.is_Pow and e.exp.is_Rational:
+            degree *= int(e.exp.q)
+            pending.append(e.base)
+        elif e is I:
+            degree *= 2
+        elif e.is_AlgebraicNumber:
+            degree *= e.minpoly.degree()
+        else:
+            return False
+        # A larger extension can cost much more than the integration.
+        if degree > 16:
+            return False
+    return True
 
 
 def heurisch(f, x, rewrite=False, hints=None, mappings=None, retries=3,
@@ -768,10 +796,10 @@ def heurisch(f, x, rewrite=False, hints=None, mappings=None, retries=3,
         except PolynomialError:
             native = False
         else:
-            ground, _ = construct_domain(non_syms, field=True)
-            if ground.is_EX and non_syms and all(
-                    e.is_number and e.is_algebraic is True for e in non_syms):
-                ground, _ = construct_domain(non_syms, field=True, extension=True)
+            constants = list(non_syms)
+            ground, values = construct_domain(constants, field=True)
+            if ground.is_EX and _small_algebraic_field(constants):
+                ground, values = construct_domain(constants, field=True, extension=True)
             native = ground.is_Exact
             if native and ground.is_EX:
                 # EX can absorb non-polynomial expressions involving V as
@@ -782,12 +810,20 @@ def heurisch(f, x, rewrite=False, hints=None, mappings=None, retries=3,
 
         if native:
             base = PolyRing(V, ground)
+            # Reuse the conversions already performed by construct_domain.
+            mapping = dict(zip(V, base.gens))
+            mapping.update((e, base.ground_new(c))
+                           for e, c in zip(constants, values))
+
+            def from_known(e):
+                return base.ring_new(base._rebuild_expr(e, mapping))
+
             try:
-                p, qf, scale, q = map(base.from_expr, (P, Q, denom, poly_denom))
-                ds = [(V.index(v), base.from_expr(d)) for v, d in numers.items()]
-                extras = [(c, base.from_expr(n), base.from_expr(d))
+                p, qf, scale, q = map(from_known, (P, Q, denom, poly_denom))
+                ds = [(V.index(v), from_known(d)) for v, d in numers.items()]
+                extras = [(c, from_known(n), from_known(d))
                           for c, n, d in logs_atans]
-            except ValueError:
+            except (ValueError, CoercionFailed):
                 native = False
 
         if native:

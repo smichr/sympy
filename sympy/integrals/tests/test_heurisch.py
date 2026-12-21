@@ -17,7 +17,8 @@ from sympy.logic.boolalg import And
 from sympy.matrices import Matrix
 from sympy.simplify.ratsimp import ratsimp
 from sympy.simplify.simplify import simplify
-from sympy.integrals.heurisch import components, heurisch, heurisch_wrapper
+from sympy.integrals.heurisch import (components, heurisch, heurisch_wrapper,
+    _small_algebraic_field)
 from sympy.testing.pytest import slow
 from sympy.integrals.integrals import integrate
 from sympy import S
@@ -177,6 +178,17 @@ def test_heurisch_trial_coefficient_fields():
         result = heurisch(f, x)
         assert result is not None
         assert simplify(result.diff(x) - f) == 0
+
+
+def test_heurisch_algebraic_field_cost():
+    a = sqrt(2) + sqrt(3) + sqrt(5) + sqrt(7)
+    b = a + sqrt(11)
+    assert _small_algebraic_field([a])
+    assert not _small_algebraic_field([b])
+    assert not _small_algebraic_field([S(2)**Rational(1, 17)])
+    assert not _small_algebraic_field([sqrt(y)])
+    for c in (a, b):
+        assert heurisch(1/(x + c), x) == log(x + c)
 
 
 def test_heurisch_radicals():
