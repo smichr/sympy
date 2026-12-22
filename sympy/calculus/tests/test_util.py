@@ -77,6 +77,11 @@ def test_function_range1():
 
 def test_continuous_domain():
     assert continuous_domain(sin(x), x, Interval(0, 2*pi)) == Interval(0, 2*pi)
+    assert continuous_domain(sqrt(sin(x)), x, Interval(2*pi, 4*pi)) == Union(
+        Interval(2*pi, 3*pi), FiniteSet(4*pi))
+    assert continuous_domain(log(sin(x)), x, Interval(2*pi, 4*pi)) == Interval.open(2*pi, 3*pi)
+    assert continuous_domain(asec(2*sin(x)), x, Interval(2*pi, 4*pi)) == Union(
+        Interval(13*pi/6, 17*pi/6), Interval(19*pi/6, 23*pi/6))
     assert continuous_domain(tan(x), x, Interval(0, 2*pi)) == \
         Union(Interval(0, pi/2, False, True), Interval(pi/2, pi*Rational(3, 2), True, True),
               Interval(pi*Rational(3, 2), 2*pi, True, False))

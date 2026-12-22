@@ -514,20 +514,36 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, cont
     return rv.as_relational(gen) if relational else rv
 
 
+def _is_bounded_interval(domain):
+    return isinstance(domain, Interval) and all(
+        t.is_number and t.is_finite for t in (domain.start, domain.end))
+
+
 def _solveset_univariate_inequality(expr, gen, domain, continuous=False):
     """Return the solution set of a real univariate inequality."""
-    from sympy.solvers.solvers import denoms
-
     if domain.is_subset(S.Reals) is False:
         raise NotImplementedError(filldedent('''
         Inequalities in the complex domain are
         not supported. Try the real domain by
         setting domain=S.Reals'''))
-    elif domain is not S.Reals:
-        return _solveset_univariate_inequality(
-            expr, gen, S.Reals, continuous=continuous).intersection(domain)
-    else:
-        pass  # continue with attempt to solve in Real domain
+    if domain is S.Reals:
+        return _solve_inequality_on_domain(expr, gen, domain, continuous)
+    if _is_bounded_interval(domain):
+        try:
+            return _solve_inequality_on_domain(expr, gen, domain, continuous)
+        except (NotImplementedError, ValueError):
+            # A finite interval can make symbolic roots incomparable with
+            # its endpoints. A solution over the reals may still be possible.
+            pass
+    return _solve_inequality_on_domain(
+        expr, gen, S.Reals, continuous).intersection(domain)
+
+
+def _solve_inequality_on_domain(expr, gen, domain, continuous):
+    """Solve on the reals or within a bounded numerical interval."""
+    from sympy.solvers.solvers import denoms
+
+    bounded = domain is not S.Reals
 
     # This keeps the function independent of the assumptions about `gen`.
     # `solveset` makes sure this function is called only when the domain is
@@ -564,7 +580,7 @@ def _solveset_univariate_inequality(expr, gen, domain, continuous=False):
                 rv = domain
             elif const is S.false:
                 rv = S.EmptySet
-        elif period is not None:
+        elif period is not None and not bounded:
             frange = function_range(e, gen, domain)
 
             rel = expr.rel_op
@@ -635,6 +651,16 @@ def _solveset_univariate_inequality(expr, gen, domain, continuous=False):
 
             if not continuous:
                 domain = continuous_domain(expanded_e, gen, domain)
+
+            endpoint_solns = S.EmptySet
+            if bounded:
+                # An endpoint can be defined even when it is a discontinuity.
+                endpoint_solns = FiniteSet(*(
+                    p for p in (_domain.start, _domain.end)
+                    if p in _domain and p not in domain
+                    and p not in singularities and valid(p)))
+                if domain is S.EmptySet:
+                    return endpoint_solns
 
             include_x = '=' in expr.rel_op and expr.rel_op != '!='
 
@@ -707,7 +733,7 @@ def _solveset_univariate_inequality(expr, gen, domain, continuous=False):
 
                 make_real = make_real.intersect(im_sol)
 
-            sol_sets = [S.EmptySet]
+            sol_sets = [endpoint_solns]
 
             start = domain.inf
             if start in domain and valid(start) and start.is_finite:

@@ -1442,6 +1442,8 @@ def test_solveset():
 
     assert solveset(x - 1 >= 0, x, S.Reals) == Interval(1, oo)
     assert solveset(exp(x) - 1 >= 0, x, S.Reals) == Interval(0, oo)
+    assert solveset(sin(x) > 0, x, Interval(0, 10)) == Union(
+        Interval.open(0, pi), Interval.open(2*pi, 3*pi))
 
     assert dumeq(solveset(exp(x) - 1, x), imageset(Lambda(n, 2*I*pi*n), S.Integers))
     assert dumeq(solveset(Eq(exp(x), 1), x), imageset(Lambda(n, 2*I*pi*n),

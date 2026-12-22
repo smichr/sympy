@@ -11,11 +11,11 @@ from sympy.functions.elementary.complexes import Abs
 from sympy.functions.elementary.exponential import exp, log
 from sympy.functions.elementary.miscellaneous import root, sqrt
 from sympy.functions.elementary.piecewise import Piecewise
-from sympy.functions.elementary.trigonometric import cos, sin, tan
+from sympy.functions.elementary.trigonometric import acot, cos, sin, tan
 from sympy.integrals.integrals import Integral
 from sympy.logic.boolalg import And, Or
 from sympy.polys.polytools import Poly, PurePoly
-from sympy.sets.sets import FiniteSet, Interval, Union
+from sympy.sets.sets import FiniteSet, Intersection, Interval, Union
 from sympy.solvers.inequalities import (reduce_inequalities,
                                         solve_poly_inequality as psolve,
                                         reduce_rational_inequalities,
@@ -351,6 +351,29 @@ def test_trig_inequalities():
     assert isolve(cos(x) < S(-2), x, relational=False) == S.EmptySet
     assert isolve(sin(x) >= S.NegativeOne, x, relational=False) == S.Reals
     assert isolve(cos(x) > S.One, x, relational=False) == S.EmptySet
+
+
+def test_bounded_trig_inequalities():
+    assert isolve(sin(x) > 0, x, False, Interval(0, 10)) == Union(
+        Interval.open(0, pi), Interval.open(2*pi, 3*pi))
+    assert isolve(sin(x) >= 0, x, False, Interval(2*pi, 4*pi)) == Union(
+        Interval(2*pi, 3*pi), FiniteSet(4*pi))
+    assert isolve(sin(x) >= 0, x, False, Interval.Ropen(2*pi, 4*pi)) == Interval(2*pi, 3*pi)
+    assert isolve(tan(x) < 1, x, False, Interval(0, pi)) == Union(
+        Interval.Ropen(0, pi/4), Interval.Lopen(pi/2, pi))
+    assert isolve(1/sin(x)**2 >= 1, x, False, Interval(0, 2*pi)) == Union(
+        Interval.open(0, pi), Interval.open(pi, 2*pi))
+    assert isolve(sqrt(sin(x)) >= 0, x, False, Interval(-2, -1)) is S.EmptySet
+    assert isolve(sqrt(sin(x)) > 0, x, False, Interval(2*pi, 4*pi)) == Interval.open(2*pi, 3*pi)
+
+
+def test_bounded_inequalities():
+    domain = Interval(0, 1)
+    a = Symbol('a', positive=True)
+    assert isolve(x > a, x, False, domain) == Intersection(domain, Interval.open(a, oo))
+    assert isolve((x + I)*(x + 2*I) < 0, x, False, Interval(1, 2)) is S.EmptySet
+    assert isolve(acot(x) > 0, x, False, domain) == domain
+    assert isolve(acot(x) > 0, x, False, Interval(-1, 0)) == FiniteSet(0)
 
 
 def test_issue_9954():
