@@ -330,7 +330,8 @@ def reduce_rational_inequalities(exprs, gen, relational=True):
             if not (domain.is_ZZ or domain.is_QQ):
                 expr = numer/denom
                 expr = Relational(expr, 0, rel)
-                _sol &= solve_univariate_inequality(expr, gen, relational=False)
+                _sol &= solve_univariate_inequality(
+                    expr, gen, relational=False, domain=S.Reals)
             else:
                 _eqs.append(((numer, denom), rel))
 
@@ -926,7 +927,7 @@ def _solve_inequality(ie, s, linear=False):
             try:
                 rv = reduce_rational_inequalities([[(expr, ie.rel_op)]], s)
             except PolynomialError:
-                rv = solve_univariate_inequality(ie, s)
+                rv = solve_univariate_inequality(ie, s, domain=S.Reals)
             # remove restrictions wrt +/-oo that may have been
             # applied when using sets to simplify the relationship
             okoo = classify(ie, s, oo)
