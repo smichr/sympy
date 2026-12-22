@@ -202,15 +202,26 @@ solve_univariate_inequality.
 ### Periodic Inequalities
 
 The solution of a periodic inequality can contain infinitely many disjoint
-intervals. For example, $2\cos(x) < 1$ holds on $(\pi/3, 5\pi/3)$ and
-on every translation of that interval by an integer multiple of $2\pi$.
-When {func}`~.reduce_inequalities` cannot represent the full solution,
-it raises `NotImplementedError`. You can use {func}`~.solveset` to retain
-the condition as a symbolic set.
+intervals. For a single periodic inequality, {func}`~.reduce_inequalities`
+may return a representative solution on a periodic interval:
 
 ```py
->>> from sympy import S, cos, solveset
+>>> from sympy import S, cos, reduce_inequalities, solveset
 >>> from sympy.abc import x
+>>> from sympy.calculus.util import periodicity
+>>> reduce_inequalities(2*cos(x) < 1, x)
+(pi/3 < x) & (x < 5*pi/3)
+>>> periodicity(2*cos(x), x)
+2*pi
+```
+
+The other solutions are obtained by translating that interval by every
+integer multiple of $2\pi$. A representative solution is not the full
+solution on the real line and cannot in general be intersected with other
+inequalities to find the solution of a system. Use {func}`~.solveset` to
+request the complete solution (which may remain a symbolic set):
+
+```py
 >>> solveset(2*cos(x) < 1, x, S.Reals)
 ConditionSet(x, 2*cos(x) < 1, Reals)
 ```

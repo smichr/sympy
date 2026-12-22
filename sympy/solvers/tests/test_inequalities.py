@@ -22,7 +22,8 @@ from sympy.solvers.inequalities import (reduce_inequalities,
                                         solve_univariate_inequality as isolve,
                                         reduce_abs_inequality,
                                         solve_univariate_inequality,
-                                        _solve_inequality)
+                                        _solve_inequality,
+                                        _reduce_inequalities)
 from sympy.polys.rootoftools import rootof
 from sympy.solvers.solvers import solve
 from sympy.solvers.solveset import solveset
@@ -227,6 +228,14 @@ def test_reduce_inequalities_multivariate():
     assert reduce_inequalities([Ge(x**2, 1), Ge(y**2, 1)]) == And(
         Or(And(Le(S.One, x), Lt(x, oo)), And(Le(x, -1), Lt(-oo, x))),
         Or(And(Le(S.One, y), Lt(y, oo)), And(Le(y, -1), Lt(-oo, y))))
+
+
+def test_reduce_periodic_inequalities():
+    expr = 2*cos(x) < 1
+    assert reduce_inequalities(expr, x) == And(pi/3 < x, x < 5*pi/3)
+    assert reduce_inequalities([expr], x) == And(pi/3 < x, x < 5*pi/3)
+    raises(NotImplementedError, lambda: _reduce_inequalities(expr, x))
+    raises(NotImplementedError, lambda: reduce_inequalities([expr, x > 2*pi], x))
 
 
 def test_reduce_inequalities_errors():

@@ -837,7 +837,7 @@ def _pt(start, end):
     return pt
 
 
-def _solve_inequality(ie, s, linear=False):
+def _solve_inequality(ie, s, linear=False, *, representative=False):
     """Return the inequality with s isolated on the left, if possible.
     If the relationship is non-linear, a solution involving And or Or
     may be returned. False or True are returned if the relationship
@@ -850,6 +850,9 @@ def _solve_inequality(ie, s, linear=False):
     sense of the relationship are applied: no division by an unsigned
     value is attempted unless the relationship involves Eq or Ne and
     no division by a value not known to be nonzero is ever attempted.
+
+    If ``representative`` is True, a periodic inequality may be solved
+    on a representative interval instead of over the whole real line.
 
     Unlike equation-oriented APIs such as ``solve``, this routine operates on
     the ``Relational`` itself. ``Eq`` and ``Ne`` therefore retain their logical
@@ -956,7 +959,10 @@ def _solve_inequality(ie, s, linear=False):
             try:
                 rv = reduce_rational_inequalities([[(expr, ie.rel_op)]], s)
             except PolynomialError:
-                rv = _solveset_univariate_inequality(ie, s, S.Reals).as_relational(s)
+                if representative:
+                    rv = solve_univariate_inequality(ie, s)
+                else:
+                    rv = _solveset_univariate_inequality(ie, s, S.Reals).as_relational(s)
             # remove restrictions wrt +/-oo that may have been
             # applied when using sets to simplify the relationship
             okoo = classify(ie, s, oo)
@@ -1023,7 +1029,7 @@ def _solve_inequality(ie, s, linear=False):
     return And(*conds)
 
 
-def _reduce_inequality_system(inequalities, symbols):
+def _reduce_inequality_system(inequalities, symbols, *, representative=False):
     from sympy.solvers.solvers import denoms
 
     poly_part, abs_part = {}, {}
@@ -1044,7 +1050,8 @@ def _reduce_inequality_system(inequalities, symbols):
             common = inequality.free_symbols & symbols
             if len(common) == 1:
                 gen = common.pop()
-                other.append(_solve_inequality(inequality, gen))
+                other.append(_solve_inequality(
+                    inequality, gen, representative=representative))
                 continue
             else:
                 raise NotImplementedError(filldedent('''
@@ -1054,7 +1061,8 @@ def _reduce_inequality_system(inequalities, symbols):
         beginning_denoms = (
             denoms(inequality.lhs, gen) | denoms(inequality.rhs, gen))
         if beginning_denoms - denoms(expr, gen):
-            other.append(_solve_inequality(inequality, gen))
+            other.append(_solve_inequality(
+                inequality, gen, representative=representative))
             continue
 
         if expr.is_polynomial(gen):
@@ -1066,7 +1074,8 @@ def _reduce_inequality_system(inequalities, symbols):
             if components and all(isinstance(i, Abs) for i in components):
                 abs_part.setdefault(gen, []).append((expr, rel))
             else:
-                other.append(_solve_inequality(inequality, gen))
+                other.append(_solve_inequality(
+                    inequality, gen, representative=representative))
 
     poly_reduced = [reduce_rational_inequalities([exprs], gen) for gen, exprs in poly_part.items()]
     abs_reduced = [reduce_abs_inequalities(exprs, gen) for gen, exprs in abs_part.items()]
@@ -1076,6 +1085,10 @@ def _reduce_inequality_system(inequalities, symbols):
 
 def reduce_inequalities(inequalities, symbols=[]):
     """Reduce a system of inequalities with rational coefficients.
+
+    For a single periodic inequality, a representative solution on a
+    periodic interval may be returned. Use ``solveset`` with a real
+    domain to require the complete solution of such an inequality.
 
     Examples
     ========
@@ -1089,11 +1102,11 @@ def reduce_inequalities(inequalities, symbols=[]):
     >>> reduce_inequalities(0 <= x + y*2 - 1, [x])
     (x < oo) & (x >= 1 - 2*y)
     """
-    return _reduce_inequalities(inequalities, symbols)
+    return _reduce_inequalities(inequalities, symbols, representative=True)
 
 
-def _reduce_inequalities(inequalities, symbols=()):
-    """Reduce a system of inequalities, requiring a complete solution."""
+def _reduce_inequalities(inequalities, symbols=(), *, representative=False):
+    """Reduce inequalities, requiring complete solutions by default."""
     if not iterable(inequalities):
         inequalities = [inequalities]
     inequalities = [sympify(i) for i in inequalities]
@@ -1130,8 +1143,11 @@ def _reduce_inequalities(inequalities, symbols=()):
     inequalities = keep
     del keep
 
-    # solve system
-    rv = _reduce_inequality_system(inequalities, symbols)
+    # Independent representative solutions cannot in general be combined
+    # as sets of solutions of a system.
+    representative = (representative and len(inequalities) == len(symbols) == 1
+        and inequalities[0].free_symbols == symbols)
+    rv = _reduce_inequality_system(inequalities, symbols, representative=representative)
 
     # restore original symbols and return
     return rv.xreplace({v: k for k, v in recast.items()})

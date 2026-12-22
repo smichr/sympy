@@ -444,6 +444,9 @@ def test_piecewise_integrate5_independent_conditions():
     p = Piecewise((0, Eq(y, 0)), (x*y, True))
     assert integrate(p, (x, 1, 3)) == Piecewise((0, Eq(y, 0)), (4*y, True))
 
+    p = Piecewise((x, sin(y) > 0), (0, True))
+    assert integrate(p, (x, 0, 1)) == Piecewise((S.Half, sin(y) > 0), (0, True))
+
 
 def test_issue_22917():
     p = (Piecewise((0, ITE((x - y > 1) | (2 * x - 2 * y > 1), False,
