@@ -365,7 +365,7 @@ class Piecewise(DefinedFunction):
                     free = list(andargs.free_symbols)
                     if len(free) == 1:
                         from sympy.solvers.inequalities import (
-                            reduce_inequalities, _solve_inequality)
+                            _reduce_inequalities, _solve_inequality)
                         t = None
                         # reduce_inequalities would also restrict the symbol
                         # to where the expressions are real, e.g.
@@ -373,7 +373,7 @@ class Piecewise(DefinedFunction):
                         # lose y = -2
                         if not any(isinstance(a, (Eq, Ne)) for a in andargs):
                             try:
-                                t = reduce_inequalities(andargs, free[0])
+                                t = _reduce_inequalities(andargs, free[0])
                             except (ValueError, NotImplementedError):
                                 # ValueError when there are potentially
                                 # nonvanishing imaginary parts

@@ -27,7 +27,7 @@ from sympy.utilities.misc import filldedent
 from sympy.solvers.ode.systems import linodesolve
 from sympy.solvers.solveset import linsolve, linear_eq_to_matrix
 from sympy.logic.boolalg import false, true, Boolean
-from sympy.solvers.inequalities import reduce_inequalities
+from sympy.solvers.inequalities import _reduce_inequalities
 from abc import ABC, abstractmethod
 
 
@@ -1179,7 +1179,7 @@ class TransferFunctionBase(SISOLinearTimeInvariant, ABC):
         )
 
         try:
-            output = reduce_inequalities(conditions)
+            output = _reduce_inequalities(conditions)
         except NotImplementedError:
             # If there are more than one symbols,
             # reduce_inequalities could fail

@@ -1165,9 +1165,9 @@ def _solve_abs(f, symbol, domain):
 
     if not (f_p.is_zero or f_q.is_zero):
         domain = continuous_domain(f_q, symbol, domain)
-        from .inequalities import solve_univariate_inequality
-        q_pos_cond = solve_univariate_inequality(f_q >= 0, symbol,
-                                                 relational=False, domain=domain, continuous=True)
+        from .inequalities import _solveset_univariate_inequality
+        q_pos_cond = _solveset_univariate_inequality(
+            f_q >= 0, symbol, domain, continuous=True)
         q_neg_cond = q_pos_cond.complement(domain)
 
         sols_q_pos = solveset_real(f_p*f_q + f_r,

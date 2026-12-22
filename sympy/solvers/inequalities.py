@@ -330,8 +330,7 @@ def reduce_rational_inequalities(exprs, gen, relational=True):
             if not (domain.is_ZZ or domain.is_QQ):
                 expr = numer/denom
                 expr = Relational(expr, 0, rel)
-                _sol &= solve_univariate_inequality(
-                    expr, gen, relational=False, domain=S.Reals)
+                _sol &= _solveset_univariate_inequality(expr, gen, S.Reals)
             else:
                 _eqs.append(((numer, denom), rel))
 
@@ -957,7 +956,7 @@ def _solve_inequality(ie, s, linear=False):
             try:
                 rv = reduce_rational_inequalities([[(expr, ie.rel_op)]], s)
             except PolynomialError:
-                rv = solve_univariate_inequality(ie, s, domain=S.Reals)
+                rv = _solveset_univariate_inequality(ie, s, S.Reals).as_relational(s)
             # remove restrictions wrt +/-oo that may have been
             # applied when using sets to simplify the relationship
             okoo = classify(ie, s, oo)
@@ -1024,8 +1023,7 @@ def _solve_inequality(ie, s, linear=False):
     return And(*conds)
 
 
-def _reduce_inequalities(inequalities, symbols):
-    # helper for reduce_inequalities
+def _reduce_inequality_system(inequalities, symbols):
     from sympy.solvers.solvers import denoms
 
     poly_part, abs_part = {}, {}
@@ -1091,6 +1089,11 @@ def reduce_inequalities(inequalities, symbols=[]):
     >>> reduce_inequalities(0 <= x + y*2 - 1, [x])
     (x < oo) & (x >= 1 - 2*y)
     """
+    return _reduce_inequalities(inequalities, symbols)
+
+
+def _reduce_inequalities(inequalities, symbols=()):
+    """Reduce a system of inequalities, requiring a complete solution."""
     if not iterable(inequalities):
         inequalities = [inequalities]
     inequalities = [sympify(i) for i in inequalities]
@@ -1128,7 +1131,7 @@ def reduce_inequalities(inequalities, symbols=[]):
     del keep
 
     # solve system
-    rv = _reduce_inequalities(inequalities, symbols)
+    rv = _reduce_inequality_system(inequalities, symbols)
 
     # restore original symbols and return
     return rv.xreplace({v: k for k, v in recast.items()})

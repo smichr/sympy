@@ -906,17 +906,14 @@ class Relational(Boolean, EvalfMixin):
 
     def _eval_as_set(self) -> Set:
         # self is univariate and periodicity(self, x) in (0, None)
-        from sympy.solvers.inequalities import solve_univariate_inequality
+        from sympy.solvers.inequalities import _solveset_univariate_inequality
         from sympy.sets.conditionset import ConditionSet
         syms = self.free_symbols
         assert len(syms) == 1
         x = syms.pop()
         try:
-            xset = solve_univariate_inequality(
-                self, x, relational=False, domain=S.Reals)
+            xset = _solveset_univariate_inequality(self, x, S.Reals)
         except NotImplementedError:
-            # solve_univariate_inequality raises NotImplementedError for
-            # unsolvable equations/inequalities.
             xset = ConditionSet(x, self, S.Reals)
         return xset
 

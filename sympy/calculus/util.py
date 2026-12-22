@@ -76,7 +76,7 @@ def continuous_domain(f, symbol, domain):
         has not yet been developed.
 
     """
-    from sympy.solvers.inequalities import solve_univariate_inequality
+    from sympy.solvers.inequalities import _solveset_univariate_inequality
 
     if not domain.is_subset(S.Reals):
         raise NotImplementedError(filldedent('''
@@ -118,23 +118,23 @@ def continuous_domain(f, symbol, domain):
         if atom.exp.is_rational and den.is_odd:
             pass    # 0**negative handled by singularities()
         else:
-            constraint = solve_univariate_inequality(
-                atom.base >= 0, symbol, relational=False, domain=domain)
+            constraint = _solveset_univariate_inequality(
+                atom.base >= 0, symbol, domain)
             cont_domain = Intersection(constraint, cont_domain)
 
     for atom in functions:
         if atom.func in constraints:
             for c in constraints[atom.func]:
                 constraint_relational = c.subs(x, atom.args[0])
-                constraint_set = solve_univariate_inequality(
-                    constraint_relational, symbol, relational=False, domain=domain)
+                constraint_set = _solveset_univariate_inequality(
+                    constraint_relational, symbol, domain)
                 cont_domain = Intersection(constraint_set, cont_domain)
         elif atom.func in constraints_union:
             constraint_set = S.EmptySet
             for c in constraints_union[atom.func]:
                 constraint_relational = c.subs(x, atom.args[0])
-                constraint_set += solve_univariate_inequality(
-                    constraint_relational, symbol, relational=False, domain=domain)
+                constraint_set += _solveset_univariate_inequality(
+                    constraint_relational, symbol, domain)
             cont_domain = Intersection(constraint_set, cont_domain)
         # XXX: the discontinuities below could be factored out in
         # a new "discontinuities()".
@@ -770,15 +770,15 @@ def is_convex(f, *syms, domain=S.Reals):
     """
     if len(syms) > 1 :
         return hessian(f, syms).is_positive_semidefinite
-    from sympy.solvers.inequalities import solve_univariate_inequality
+    from sympy.solvers.inequalities import _solveset_univariate_inequality
     f = _sympify(f)
     var = syms[0]
     if any(s in domain for s in singularities(f, var)):
         return False
     second_derivative = f.diff(var, 2)
     try:
-        return not solve_univariate_inequality(
-            second_derivative < 0, var, False, domain)
+        return not _solveset_univariate_inequality(
+            second_derivative < 0, var, domain)
     except NotImplementedError:
         curvature_range = function_range(second_derivative, var, domain)
         if (curvature_range is not S.EmptySet
