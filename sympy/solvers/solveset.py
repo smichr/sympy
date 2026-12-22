@@ -1326,10 +1326,9 @@ def _solveset(f, symbol, domain, _check=False):
         result = solver(Add(f.lhs, -f.rhs, evaluate=False), symbol, domain)
 
     elif f.is_Relational:
-        from .inequalities import solve_univariate_inequality
+        from .inequalities import _solveset_univariate_inequality
         try:
-            result = solve_univariate_inequality(
-            f, symbol, domain=domain, relational=False)
+            result = _solveset_univariate_inequality(f, symbol, domain)
         except NotImplementedError:
             result = ConditionSet(symbol, f, domain)
         return result

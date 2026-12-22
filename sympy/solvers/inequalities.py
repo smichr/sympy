@@ -510,6 +510,12 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, cont
     Interval(2, oo)
 
     """
+    rv = _solveset_univariate_inequality(expr, gen, domain, continuous)
+    return rv.as_relational(gen) if relational else rv
+
+
+def _solveset_univariate_inequality(expr, gen, domain, continuous=False):
+    """Return the solution set of a real univariate inequality."""
     from sympy.solvers.solvers import denoms
 
     if domain.is_subset(S.Reals) is False:
@@ -518,11 +524,8 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, cont
         not supported. Try the real domain by
         setting domain=S.Reals'''))
     elif domain is not S.Reals:
-        rv = solve_univariate_inequality(
-        expr, gen, relational=False, continuous=continuous).intersection(domain)
-        if relational:
-            rv = rv.as_relational(gen)
-        return rv
+        return _solveset_univariate_inequality(
+            expr, gen, S.Reals, continuous=continuous).intersection(domain)
     else:
         pass  # continue with attempt to solve in Real domain
 
@@ -532,8 +535,7 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, cont
     _gen = gen
     _domain = domain
     if gen.is_extended_real is False:
-        rv = S.EmptySet
-        return rv if not relational else rv.as_relational(_gen)
+        return S.EmptySet
     if gen.is_extended_real is None or not isinstance(gen, Symbol):  # e.g. gen could be RandomSymbol
         gen = Dummy('gen', extended_real=True)
         try:
@@ -743,7 +745,7 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, cont
                 rv = Intersection(
                     (Union(*sol_sets)), make_real, _domain).subs(gen, _gen)
 
-    return rv if not relational else rv.as_relational(_gen)
+    return rv
 
 
 def _pt(start, end):
