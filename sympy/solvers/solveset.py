@@ -65,6 +65,7 @@ from sympy.solvers.polysys import solve_poly_system
 from sympy.utilities import filldedent
 from sympy.utilities.iterables import (numbered_symbols, has_dups,
                                        is_sequence)
+from sympy.calculus.singularities import singularities as find_singularities
 from sympy.calculus.util import periodicity, continuous_domain, function_range
 
 
@@ -1254,6 +1255,19 @@ def solve_decomposition(f, symbol, domain):
     return y_s
 
 
+def _solveset_constant_relation(f, condition, symbol, domain):
+    """Solve a symbol-independent condition, retaining the original poles."""
+    if condition is S.false:
+        return S.EmptySet
+    try:
+        domain -= find_singularities(f, symbol, domain)
+    except NotImplementedError:
+        return ConditionSet(symbol, f, domain)
+    if condition is S.true:
+        return domain
+    return ConditionSet(symbol, condition, domain)
+
+
 def _solveset(f, symbol, domain, _check=False):
     """Helper for solveset to return a result from an expression
     that has already been sympify'ed and is known to contain the
@@ -1286,12 +1300,7 @@ def _solveset(f, symbol, domain, _check=False):
 
    # symbol-independent relation may be True, False, or conditional
     if f.is_Relational and not expanded.has(symbol):
-        expanded = expanded.simplify()
-        if expanded is S.true:
-            return domain
-        elif expanded is S.false:
-            return S.EmptySet
-        return ConditionSet(symbol, expanded, domain)
+        return _solveset_constant_relation(f, expanded.simplify(), symbol, domain)
 
     # for ordinary equations, expansion can settle independence immediately
     # without needing to solve further
@@ -2555,7 +2564,10 @@ def solveset(f, symbol=None, domain=S.Complexes):
             newsym = Dummy('C', complex=True)
 
     if newsym is not None:
-        rv = solveset(f.xreplace({symbol: newsym}), newsym, domain)
+        replaced = f.xreplace({symbol: newsym})
+        if replaced is S.true and f.is_Relational:
+            return _solveset_constant_relation(f, replaced, symbol, domain)
+        rv = solveset(replaced, newsym, domain)
         # try to use the original symbol if possible
         try:
             _rv = rv.xreplace({newsym: symbol})
@@ -2571,6 +2583,7 @@ def solveset(f, symbol=None, domain=S.Complexes):
     # can look better if the 2nd condition is x <= 0. Since
     # the solution is a set, duplication of results is not
     # an issue, e.g. {y, -y} when y is 0 will be {0}
+    orig_f = f
     f, mask = _masked(f, Abs)
     f = f.rewrite(Piecewise) # everything that's not an Abs
     for d, e in mask:
@@ -2578,6 +2591,9 @@ def solveset(f, symbol=None, domain=S.Complexes):
         e = e.func(e.args[0].rewrite(Piecewise))
         f = f.xreplace({d: e})
     f = piecewise_fold(f)
+
+    if f is S.true and orig_f.is_Relational:
+        return _solveset_constant_relation(orig_f, f, symbol, domain)
 
     return _solveset(f, symbol, domain, _check=True)
 

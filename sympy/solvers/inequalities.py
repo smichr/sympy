@@ -2,6 +2,7 @@
 from __future__ import annotations
 import itertools
 
+from sympy.calculus.singularities import singularities
 from sympy.calculus.util import (continuous_domain, periodicity,
     function_range)
 from sympy.core import sympify
@@ -541,8 +542,6 @@ def _solveset_univariate_inequality(expr, gen, domain, continuous=False):
 
 def _solve_inequality_on_domain(expr, gen, domain, continuous):
     """Solve on the reals or within a bounded numerical interval."""
-    from sympy.solvers.solvers import denoms
-
     bounded = domain is not S.Reals
 
     # This keeps the function independent of the assumptions about `gen`.
@@ -552,6 +551,7 @@ def _solve_inequality_on_domain(expr, gen, domain, continuous):
     _domain = domain
     if gen.is_extended_real is False:
         return S.EmptySet
+    singular_points = singularities(expr, gen, domain)
     if gen.is_extended_real is None or not isinstance(gen, Symbol):  # e.g. gen could be RandomSymbol
         gen = Dummy('gen', extended_real=True)
         try:
@@ -565,10 +565,10 @@ def _solve_inequality_on_domain(expr, gen, domain, continuous):
     rv = None
 
     if expr is S.true:
-        rv = domain
+        return domain - singular_points
 
     elif expr is S.false:
-        rv = S.EmptySet
+        return S.EmptySet
 
     else:
         e = expr.lhs - expr.rhs
@@ -610,9 +610,8 @@ def _solve_inequality_on_domain(expr, gen, domain, continuous):
                 if gen not in n.free_symbols and len(e.free_symbols) > 1:
                     raise ValueError
                 solns = finite_roots(e)
-                singularities = []
-                for d in denoms(expr, gen):
-                    singularities.extend(finite_roots(d))
+                if not singular_points.is_FiniteSet:
+                    raise NotImplementedError
             except (ValueError, NotImplementedError):
                 # replace gen with generic x since it's
                 # univariate anyway
@@ -632,7 +631,7 @@ def _solve_inequality_on_domain(expr, gen, domain, continuous):
                 # x**2 + x - 2 < 0
                 #
                 # expanded_e, expr and gen used from enclosing scope
-                if x in singularities:
+                if x in singular_points:
                     return S.false
                 v = expanded_e.subs(gen, expand_mul(x))
                 try:
@@ -669,8 +668,8 @@ def _solve_inequality_on_domain(expr, gen, domain, continuous):
                 discontinuities = set(domain.boundary -
                     FiniteSet(domain.inf, domain.sup))
                 # remove points that are not between inf and sup of domain
-                critical_points = FiniteSet(*(solns + singularities + list(
-                    discontinuities))).intersection(
+                critical_points = FiniteSet(*solns, *singular_points,
+                    *discontinuities).intersection(
                     Interval(domain.inf, domain.sup,
                     domain.inf not in domain, domain.sup not in domain))
                 if all(r.is_number for r in critical_points):
@@ -700,7 +699,7 @@ def _solve_inequality_on_domain(expr, gen, domain, continuous):
                     a = solveset(coeffI, gen, domain)
                     if not isinstance(a, Interval):
                         for z in a:
-                            if z not in singularities and valid(z) and z.is_extended_real:
+                            if z not in singular_points and valid(z) and z.is_extended_real:
                                 im_sol += FiniteSet(z)
                     else:
                         start, end = a.inf, a.sup
@@ -709,7 +708,7 @@ def _solve_inequality_on_domain(expr, gen, domain, continuous):
                             if start != end:
                                 valid_z = valid(z)
                                 pt = _pt(start, z)
-                                if pt not in singularities and pt.is_extended_real and valid(pt):
+                                if pt not in singular_points and pt.is_extended_real and valid(pt):
                                     if valid_start and valid_z:
                                         im_sol += Interval(start, z)
                                     elif valid_start:
@@ -719,7 +718,7 @@ def _solve_inequality_on_domain(expr, gen, domain, continuous):
                                     else:
                                         im_sol += Interval.open(start, z)
                             start = z
-                        for s in singularities:
+                        for s in singular_points:
                             im_sol -= FiniteSet(s)
                 except (TypeError):
                     im_sol = S.Reals
@@ -746,7 +745,7 @@ def _solve_inequality_on_domain(expr, gen, domain, continuous):
                 if valid(_pt(start, end)):
                     sol_sets.append(Interval(start, end, True, True))
 
-                if x not in singularities:
+                if x not in singular_points:
                     if x in discontinuities:
                         discontinuities.remove(x)
                         _valid = valid(x)
@@ -769,6 +768,8 @@ def _solve_inequality_on_domain(expr, gen, domain, continuous):
             else:
                 rv = Intersection(
                     (Union(*sol_sets)), make_real, _domain).subs(gen, _gen)
+        else:
+            rv -= singular_points
 
     return rv
 

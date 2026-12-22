@@ -351,6 +351,8 @@ def test_trig_inequalities():
     assert isolve(cos(x) < S(-2), x, relational=False) == S.EmptySet
     assert isolve(sin(x) >= S.NegativeOne, x, relational=False) == S.Reals
     assert isolve(cos(x) > S.One, x, relational=False) == S.EmptySet
+    assert isolve(1/sin(x)**2 >= 1, x, False).dummy_eq(
+        S.Reals - solveset(sin(x), x, S.Reals))
 
 
 def test_bounded_trig_inequalities():
@@ -378,6 +380,9 @@ def test_bounded_inequalities():
     assert isolve(expr, x, False, domain) == Interval.Lopen(0, 1)
     assert isolve(expr, x, False, Interval(-1, 0)) is S.EmptySet
     assert solveset(expr, x, domain) == Interval.Lopen(0, 1)
+    expr = Ge(1/x, 1/x, evaluate=False)
+    assert isolve(expr, x, False, domain) == Interval.Lopen(0, 1)
+    assert isolve(expr, x, False) == S.Reals - FiniteSet(0)
 
 
 def test_issue_9954():

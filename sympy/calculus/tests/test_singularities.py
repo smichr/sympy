@@ -4,7 +4,7 @@ from sympy.core.singleton import S
 from sympy.core.symbol import Symbol, Dummy
 from sympy.core.function import Lambda
 from sympy.functions.elementary.exponential import (exp, log)
-from sympy.functions.elementary.trigonometric import sec, csc, tan, sin
+from sympy.functions.elementary.trigonometric import sec, csc, tan, sin, cos
 from sympy.functions.elementary.hyperbolic import (coth, sech,
                                                    atanh, asech, acoth, acsch)
 from sympy.functions.elementary.miscellaneous import sqrt
@@ -52,6 +52,8 @@ def test_singularities():
         pi/2, 3*pi/2, 5*pi/2)
     assert singularities(csc(x), x, Interval(0, 3*pi)) == FiniteSet(
         0, pi, 2*pi, 3*pi)
+    assert singularities(cos(x)*tan(x), x, Interval(0, 2*pi)) == FiniteSet(
+        pi/2, 3*pi/2)
     assert singularities(0**x, x) == Interval.open(-oo, 0)
     assert singularities(0**(x-1), x) == Interval.open(-oo, 1)
     assert singularities(0**(x - 1), x, Interval(2, 5)) == S.EmptySet

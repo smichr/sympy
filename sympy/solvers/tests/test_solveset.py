@@ -3835,6 +3835,15 @@ def test_solveset_symbol_independent_relational_after_expansion():
     assert solveset(relation < 0, x, S.Reals) is S.EmptySet
 
 
+def test_solveset_constant_relation_singularities():
+    for sym in (Symbol('x'), Symbol('x', real=True)):
+        relation = Eq(1/sym, 1/sym, evaluate=False)
+        assert solveset(relation, sym, S.Reals) == S.Reals - FiniteSet(0)
+        assert solveset(relation, sym, S.Complexes) == S.Complexes - FiniteSet(0)
+        assert solveset(Ge(1/sym, 1/sym, evaluate=False), sym, S.Reals) == S.Reals - FiniteSet(0)
+        assert solveset((sym + 1)/sym >= 1 + 1/sym, sym, Interval(0, 1)) == Interval.Lopen(0, 1)
+
+
 def test_issue_26077():
     _n = Symbol('_n')
     function = x*cot(5*x)

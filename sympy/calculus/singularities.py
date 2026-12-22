@@ -113,9 +113,12 @@ def singularities(
         domain = S.Reals if symbol.is_real else S.Complexes
     try:
         sings = S.EmptySet
-        e = expression.rewrite([sec, csc, cot, tan], cos)
-        e = e.rewrite([sech, csch, coth, tanh], cosh)
-        for i in e.atoms(Pow):
+        powers = expression.atoms(Pow)
+        for atom in expression.atoms(sec, csc, cot, tan):
+            powers.update(atom.rewrite(cos).atoms(Pow))
+        for atom in expression.atoms(sech, csch, coth, tanh):
+            powers.update(atom.rewrite(cosh).atoms(Pow))
+        for i in powers:
             if i.base == S.Zero:
                 sings += solveset(i.exp < 0, symbol, domain)
                 continue
@@ -205,7 +208,7 @@ def monotonicity_helper(
                 return False
 
     derivative = expression.diff(variable)
-    predicate_interval = solveset(predicate(derivative), variable, S.Reals)
+    predicate_interval = solveset(predicate(derivative), variable, interval)
     return interval.is_subset(predicate_interval)
 
 
