@@ -632,6 +632,8 @@ def _solve_inequality_on_domain(expr, gen, domain, continuous):
                 # x**2 + x - 2 < 0
                 #
                 # expanded_e, expr and gen used from enclosing scope
+                if x in singularities:
+                    return S.false
                 v = expanded_e.subs(gen, expand_mul(x))
                 try:
                     r = expr.func(v, 0)
@@ -657,8 +659,7 @@ def _solve_inequality_on_domain(expr, gen, domain, continuous):
                 # An endpoint can be defined even when it is a discontinuity.
                 endpoint_solns = FiniteSet(*(
                     p for p in (_domain.start, _domain.end)
-                    if p in _domain and p not in domain
-                    and p not in singularities and valid(p)))
+                    if p in _domain and p not in domain and valid(p)))
                 if domain is S.EmptySet:
                     return endpoint_solns
 
@@ -745,9 +746,7 @@ def _solve_inequality_on_domain(expr, gen, domain, continuous):
                 if valid(_pt(start, end)):
                     sol_sets.append(Interval(start, end, True, True))
 
-                if x in singularities:
-                    singularities.remove(x)
-                else:
+                if x not in singularities:
                     if x in discontinuities:
                         discontinuities.remove(x)
                         _valid = valid(x)

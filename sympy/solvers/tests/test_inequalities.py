@@ -374,6 +374,10 @@ def test_bounded_inequalities():
     assert isolve((x + I)*(x + 2*I) < 0, x, False, Interval(1, 2)) is S.EmptySet
     assert isolve(acot(x) > 0, x, False, domain) == domain
     assert isolve(acot(x) > 0, x, False, Interval(-1, 0)) == FiniteSet(0)
+    expr = x + 1/x >= 1/x
+    assert isolve(expr, x, False, domain) == Interval.Lopen(0, 1)
+    assert isolve(expr, x, False, Interval(-1, 0)) is S.EmptySet
+    assert solveset(expr, x, domain) == Interval.Lopen(0, 1)
 
 
 def test_issue_9954():
