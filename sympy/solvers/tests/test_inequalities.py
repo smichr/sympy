@@ -339,13 +339,20 @@ def test_solve_univariate_inequality():
 
 
 def test_trig_inequalities():
-    raises(NotImplementedError, lambda: isolve(sin(x) < S.Half, x, relational=False))
-    raises(NotImplementedError, lambda: isolve(sin(x) > S.Half, x, relational=False))
-    raises(NotImplementedError, lambda: isolve(cos(x) < 0, x, relational=False))
-    raises(NotImplementedError, lambda: isolve(cos(x) >= 0, x, relational=False))
-    raises(NotImplementedError, lambda: isolve(tan(x) < 1, x, relational=False))
-    raises(NotImplementedError, lambda: isolve(sin(x) <= 0, x, relational=False))
-    raises(NotImplementedError, lambda: isolve(1/sin(x) > 0, x, relational=False))
+    assert isolve(sin(x) < S.Half, x, relational=False) == Union(
+        Interval.Ropen(0, pi/6), Interval.open(5*pi/6, 2*pi))
+    assert isolve(sin(x) > S.Half, x, relational=False) == Interval.open(pi/6, 5*pi/6)
+    assert isolve(cos(x) < 0, x, relational=False) == Interval.open(pi/2, 3*pi/2)
+    assert isolve(cos(x) >= 0, x, relational=False) == Union(
+        Interval(0, pi/2), Interval.Ropen(3*pi/2, 2*pi))
+    assert isolve(tan(x) < 1, x, relational=False) == Union(
+        Interval.Ropen(0, pi/4), Interval.open(pi/2, pi))
+    assert isolve(sin(x) <= 0, x, relational=False) == Union(
+        FiniteSet(0), Interval.Ropen(pi, 2*pi))
+    assert isolve(1/sin(x) > 0, x, relational=False) == Interval.open(0, pi)
+    assert isolve(sin(x) > 0, x) == And(Lt(0, x), x < pi)
+    assert isolve(cos(x)*tan(x) > 0, x, False) == Union(
+        Interval.open(0, pi/2), Interval.open(pi/2, pi))
 
     assert isolve(sin(x) <= S.One, x, relational=False) == S.Reals
     assert isolve(cos(x) < S(-2), x, relational=False) == S.EmptySet
@@ -353,6 +360,22 @@ def test_trig_inequalities():
     assert isolve(cos(x) > S.One, x, relational=False) == S.EmptySet
     assert isolve(1/sin(x)**2 >= 1, x, False).dummy_eq(
         S.Reals - solveset(sin(x), x, S.Reals))
+
+
+def test_trig_inequalities_explicit_domain():
+    raises(NotImplementedError, lambda: isolve(sin(x) > 0, x, False, S.Reals))
+    raises(NotImplementedError, lambda: isolve(sin(x) > 0, x, False, Interval(0, oo)))
+    raises(NotImplementedError, lambda: _solve_inequality(sin(x) > 0, x))
+
+
+def test_nonperiodic_comparison():
+    expr = sin(x) + 1/(x - 7) >= 1/(x - 7)
+    raises(NotImplementedError, lambda: isolve(expr, x, False))
+
+
+def test_periodic_complex_comparison():
+    expr = Ge(sin(x) + I*sin(x), I*sin(x), evaluate=False)
+    raises(NotImplementedError, lambda: isolve(expr, x, False))
 
 
 def test_bounded_trig_inequalities():

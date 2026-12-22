@@ -12,7 +12,7 @@ from sympy.core.symbol import Symbol, Dummy
 from sympy.sets.sets import Interval, FiniteSet, Union, Intersection
 from sympy.core.singleton import S
 from sympy.core.function import expand_mul
-from sympy.functions.elementary.complexes import Abs
+from sympy.functions.elementary.complexes import Abs, im
 from sympy.logic import And
 from sympy.polys import Poly, PolynomialError, parallel_poly_from_expr
 from sympy.polys.polyutils import _nsort
@@ -448,7 +448,7 @@ def reduce_abs_inequalities(exprs, gen):
         for expr, rel in exprs ])
 
 
-def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, continuous=False):
+def solve_univariate_inequality(expr, gen, relational=True, domain=None, continuous=False):
     """Solves a real univariate inequality.
 
     Parameters
@@ -460,8 +460,10 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, cont
         The variable for which the inequality is solved
     relational : bool, optional
         Whether to return a Boolean expression (default) or a Set.
-    domain : Set
-        The domain over which the inequality is solved
+    domain : Set, optional
+        The domain over which the inequality is solved. If omitted, a
+        solution over the reals is sought; for periodic inequalities a
+        representative solution on a periodic interval may be returned.
     continuous : bool
         True if expr is known to be continuous over the given domain
         (and so continuous_domain() does not need to be called on it)
@@ -473,7 +475,8 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, cont
         The solution of the inequality in the given domain if it could be
         solved. If ``relational`` is True (default), return a Boolean
         expression describing the solution. Otherwise, return the set of all
-        values of ``gen`` that satisfy the inequality.
+        values of ``gen`` that satisfy the inequality in the domain (or on
+        a representative periodic interval if the domain was omitted).
 
     Raises
     ======
@@ -490,6 +493,9 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, cont
     ``lhs - rhs`` internally must still preserve the semantics of the original
     relation.
 
+    Specify ``domain=S.Reals`` to require a complete solution over the
+    reals rather than a representative periodic solution.
+
     See Also
     ========
 
@@ -498,7 +504,7 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, cont
     Examples
     ========
 
-    >>> from sympy import solve_univariate_inequality, Symbol, Interval, S
+    >>> from sympy import solve_univariate_inequality, Symbol, sin, Interval, S
     >>> x = Symbol('x')
 
     >>> solve_univariate_inequality(x**2 >= 4, x)
@@ -511,8 +517,32 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, cont
     >>> solve_univariate_inequality(x**2 >= 4, x, False, domain)
     Interval(2, oo)
 
+    >>> solve_univariate_inequality(sin(x) > 0, x, relational=False)
+    Interval.open(0, pi)
+
     """
-    rv = _solveset_univariate_inequality(expr, gen, domain, continuous)
+    if domain is None:
+        try:
+            rv = _solveset_univariate_inequality(expr, gen, S.Reals, continuous)
+        except NotImplementedError:
+            period = periodicity(expr, gen)
+            if (period is None or not (period.is_number and period.is_finite
+                    and period.is_positive)):
+                raise
+            # A period of the difference need not preserve the original
+            # comparison (e.g. a nonperiodic pole could have cancelled).
+            if any(a.xreplace({gen: gen + period}) != a for a in expr.args):
+                raise
+            # The bounded solver cannot in general establish admissibility
+            # of comparisons between complex-valued operands.
+            real_gen = Dummy(real=True)
+            if any(im(a.xreplace({gen: real_gen})).is_zero is not True
+                    for a in expr.args):
+                raise
+            domain = Interval.Ropen(0, period)
+            rv = _solveset_univariate_inequality(expr, gen, domain, continuous)
+    else:
+        rv = _solveset_univariate_inequality(expr, gen, domain, continuous)
     return rv.as_relational(gen) if relational else rv
 
 
