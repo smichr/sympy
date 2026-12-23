@@ -116,8 +116,8 @@ def singularities(
         powers = expression.atoms(Pow)
         for atom in expression.atoms(sec, csc, cot, tan):
             powers.update(atom.rewrite(cos).atoms(Pow))
-        for atom in expression.atoms(sech, csch, coth, tanh):
-            powers.update(atom.rewrite(cosh).atoms(Pow))
+        for hyperbolic in expression.atoms(sech, csch, coth, tanh):
+            powers.update(hyperbolic.rewrite(cosh).atoms(Pow))
         for i in powers:
             if i.base == S.Zero:
                 sings += solveset(i.exp < 0, symbol, domain)
@@ -130,11 +130,11 @@ def singularities(
                 roots = solveset(i.base, symbol, domain)
                 negative = solveset(i.exp < 0, symbol, domain)
                 sings += roots.intersect(negative)
-        for i in expression.atoms(log, asech, acsch):
-            sings += solveset(i.args[0], symbol, domain)
-        for i in expression.atoms(atanh, acoth):
-            sings += solveset(i.args[0] - 1, symbol, domain)
-            sings += solveset(i.args[0] + 1, symbol, domain)
+        for func in expression.atoms(log, asech, acsch):
+            sings += solveset(func.args[0], symbol, domain)
+        for inv_hyperbolic in expression.atoms(atanh, acoth):
+            sings += solveset(inv_hyperbolic.args[0] - 1, symbol, domain)
+            sings += solveset(inv_hyperbolic.args[0] + 1, symbol, domain)
         return sings
     except NotImplementedError:
         raise NotImplementedError(filldedent('''
