@@ -371,14 +371,21 @@ def test_trig_inequalities():
     assert isolve(cos(x) < S(-2), x, relational=False) == S.EmptySet
     assert isolve(sin(x) >= S.NegativeOne, x, relational=False) == S.Reals
     assert isolve(cos(x) > S.One, x, relational=False) == S.EmptySet
-    assert isolve(1/sin(x)**2 >= 1, x, False).dummy_eq(
-        S.Reals - solveset(sin(x), x, S.Reals))
+    expr = 1/sin(x)**2 >= 1
+    expected = (S.Zero < x) & (x < pi)
+    assert isolve(expr, x, False).dummy_eq(S.Reals - solveset(sin(x), x, S.Reals))
+    assert isolve(expr, x) == expected
+    assert solve(expr, x) == expected
+    assert reduce_inequalities(expr, x) == expected
 
 
 def test_trig_inequalities_explicit_domain():
     raises(NotImplementedError, lambda: isolve(sin(x) > 0, x, False, S.Reals))
     raises(NotImplementedError, lambda: isolve(sin(x) > 0, x, False, Interval(0, oo)))
     raises(NotImplementedError, lambda: _solve_inequality(sin(x) > 0, x))
+    expr = 1/sin(x)**2 >= 1
+    raises(NotImplementedError, lambda: isolve(expr, x, domain=S.Reals))
+    assert isolve(expr, x, False, S.Reals).dummy_eq(S.Reals - solveset(sin(x), x, S.Reals))
 
 
 def test_nonperiodic_comparison():

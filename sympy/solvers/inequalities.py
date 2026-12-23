@@ -461,8 +461,9 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=None, continu
         Whether to return a Boolean expression (default) or a Set.
     domain : Set, optional
         The domain over which the inequality is solved. If omitted, a
-        solution over the reals is sought; for periodic inequalities a
-        representative solution on a periodic interval may be returned.
+        solution over the reals is sought in the requested return form;
+        failing that, a representative solution on a periodic interval
+        may be returned for periodic inequalities.
     continuous : bool
         True if expr is known to be continuous over the given domain
         (and so continuous_domain() does not need to be called on it)
@@ -482,7 +483,8 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=None, continu
 
     NotImplementedError
         The solution cannot be determined, for example when the zeros
-        or singularities cannot be expressed as a finite set.
+        or singularities cannot be expressed as a finite set, or the
+        solution set cannot be expressed in the requested return form.
 
     Notes
     =====
@@ -523,6 +525,7 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=None, continu
     if domain is None:
         try:
             rv = _solveset_univariate_inequality(expr, gen, S.Reals, continuous)
+            return rv.as_relational(gen) if relational else rv
         except NotImplementedError:
             period = periodicity(expr, gen)
             if (period is None or not (period.is_number and period.is_finite
@@ -539,9 +542,7 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=None, continu
                     for a in expr.args):
                 raise
             domain = Interval.Ropen(0, period)
-            rv = _solveset_univariate_inequality(expr, gen, domain, continuous)
-    else:
-        rv = _solveset_univariate_inequality(expr, gen, domain, continuous)
+    rv = _solveset_univariate_inequality(expr, gen, domain, continuous)
     return rv.as_relational(gen) if relational else rv
 
 
