@@ -928,8 +928,6 @@ def _solve_inequality(ie, s, linear=False, *, representative=False):
     if ie.lhs == s and s not in ie.rhs.free_symbols:
         return ie
 
-    beginning_denoms = denoms(ie.lhs) | denoms(ie.rhs)
-
     def classify(ie, s, i):
         # return True or False if ie evaluates when substituting s with
         # i else None (if unevaluated) or NaN (when there is an error
@@ -958,11 +956,14 @@ def _solve_inequality(ie, s, linear=False, *, representative=False):
         if not linear:
             try:
                 rv = reduce_rational_inequalities([[(expr, ie.rel_op)]], s)
+                check_denoms = True
             except PolynomialError:
                 if representative:
                     rv = solve_univariate_inequality(ie, s)
                 else:
                     rv = _solveset_univariate_inequality(ie, s, S.Reals).as_relational(s)
+                # The set solver has already excluded singularities of ie.
+                check_denoms = False
             # remove restrictions wrt +/-oo that may have been
             # applied when using sets to simplify the relationship
             okoo = classify(ie, s, oo)
@@ -977,6 +978,8 @@ def _solve_inequality(ie, s, linear=False, *, representative=False):
                 rv = (s <= oo) if okoo is S.true else (s < oo)
                 if oknoo is not S.true:
                     rv = And(-oo < s, rv)
+            if not check_denoms:
+                return rv
         else:
             p = Poly(expr)
 
@@ -1011,6 +1014,7 @@ def _solve_inequality(ie, s, linear=False, *, representative=False):
                 conds.append(s < i if i is oo else i < s)
 
     # return conditions under which the value is valid, too.
+    beginning_denoms = denoms(ie.lhs) | denoms(ie.rhs)
     current_denoms = denoms(rv)
     for d in beginning_denoms - current_denoms:
         try:

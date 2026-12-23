@@ -362,6 +362,10 @@ def test_trig_inequalities():
     assert isolve(sin(x) > 0, x) == And(Lt(0, x), x < pi)
     assert isolve(cos(x)*tan(x) > 0, x, False) == Union(
         Interval.open(0, pi/2), Interval.open(pi/2, pi))
+    expr = 1/sin(x)**2 > 1
+    expected = (0 < x) & (x < pi) & Ne(x, pi/2)
+    assert solve(expr, x) == expected
+    assert reduce_inequalities(expr, x) == expected
 
     assert isolve(sin(x) <= S.One, x, relational=False) == S.Reals
     assert isolve(cos(x) < S(-2), x, relational=False) == S.EmptySet
