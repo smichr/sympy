@@ -219,6 +219,23 @@ def test_subs_function_head_scope():
     assert c.subs(f, g) == ConditionSet(f(x), f(x) < g(y))
 
 
+def test_subs_composite_binding_scope():
+    g = Function('g')
+    c = ConditionSet(f(x), f(x) < g(x))
+    assert c.subs(x, y) == ConditionSet(f(x), f(x) < g(y))
+
+    c = ConditionSet(f(x), f(x) < f(y))
+    for simultaneous in (False, True):
+        d = c.subs(y, x, simultaneous=simultaneous)
+        assert d.dummy_eq(ConditionSet(w, w < f(x)))
+        assert d.free_symbols == {x}
+
+    c = ConditionSet(f(x, y), f(x, y) < f(z, w))
+    d = c.subs({z: x, w: y}, simultaneous=True)
+    assert d.dummy_eq(ConditionSet(w, w < f(x, y)))
+    assert d.free_symbols == {x, y}
+
+
 def test_subs_scope():
     c = ConditionSet(x, x < y, Interval(x, z))
     assert c.subs(x, 0) == ConditionSet(x, x < y, Interval(0, z))

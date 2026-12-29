@@ -236,8 +236,6 @@ with
 
         # The binding applies to the condition only.
         if (old.free_symbols.intersection(bound)
-                or sym.has(old)
-                or sym._subs(old, adummy).has(adummy)
                 or any(not v.is_symbol and old.has_free(v) for v in bound)):
             return self.func(sym, cond, base._subs(old, new, **hints))
 
@@ -245,8 +243,7 @@ with
         capture_symbols = capture_new.free_symbols
         reps = {}
         for v in bound:
-            if (v in capture_symbols
-                    or not v.is_symbol and capture_new.has_free(v)):
+            if v in capture_symbols or not v.is_symbol:
                 if v.is_Symbol:
                     d = Dummy(v.name, **v.assumptions0)
                 elif v.is_Matrix:
@@ -265,6 +262,16 @@ with
         if result is S.false:
             return S.EmptySet
         if not reps or not Basic.is_same(renamed, result):
+            # A substitution can create a composite bound expression even
+            # when the replacement does not contain it (e.g. g -> f creates
+            # f(x) from g(x)). Restore its binding only if capture is avoided.
+            # For simultaneous substitution the final result is not yet known:
+            # resolving multiple placeholders can itself create the expression.
+            if 'original_new' not in hints:
+                for v, d in list(reps.items()):
+                    if not v.is_symbol and not result.has_xfree({v}):
+                        result = result._subs(d, v)
+                        del reps[v]
             sym = sym.xreplace(reps)
             cond = result
 
