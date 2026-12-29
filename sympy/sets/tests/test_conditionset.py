@@ -202,6 +202,23 @@ def test_subs_CondSet():
     assert ConditionSet(x, y < 1, S.Integers).subs(y, 0) == S.Integers
 
 
+def test_subs_function_head_scope():
+    f, g = Function('f'), Function('g')
+
+    # Do not rename a bound variable unnecessarily or cause capture.
+    c = ConditionSet(f(x), f(x) < g(x))
+    assert c.subs(f, g) == c
+
+    # Rename the bound variable when necessary to avoid capture.
+    d = c.subs(g, f)
+    assert d.dummy_eq(ConditionSet(w, w < f(x)))
+    assert d.free_symbols == {x}
+
+    # A free application of the same function must still be changed.
+    c = ConditionSet(f(x), f(x) < f(y))
+    assert c.subs(f, g) == ConditionSet(f(x), f(x) < g(y))
+
+
 def test_subs_scope():
     c = ConditionSet(x, x < y, Interval(x, z))
     assert c.subs(x, 0) == ConditionSet(x, x < y, Interval(0, z))
