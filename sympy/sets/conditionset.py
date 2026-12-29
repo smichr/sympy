@@ -182,8 +182,18 @@ with
 
     @property
     def free_symbols(self):
-        cond_syms = self.condition.free_symbols - self.sym.free_symbols
-        return cond_syms | self.base_set.free_symbols
+        cond = self.condition
+        free = cond.free_symbols
+        bound = set(self.bound_symbols)
+        # Mask composite bindings rather than discarding their constituent
+        # free symbols, which can occur independently in the condition.
+        reps = {v: Dummy(commutative=v.is_commutative)
+                for v in bound if v.free_symbols != {v}}
+        if reps:
+            # Masking may trigger evaluation; preserve unrelated symbols.
+            affected = set().union(*(v.free_symbols for v in reps))
+            free = free - (affected - cond.subs(reps).free_symbols)
+        return (free - bound) | self.base_set.free_symbols
 
     @property
     def bound_symbols(self):

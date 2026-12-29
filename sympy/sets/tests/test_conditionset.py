@@ -129,6 +129,35 @@ def test_free_symbols():
         S.Integers)).free_symbols == set()
 
 
+def test_free_symbols_composite():
+    from sympy.tensor.indexed import IndexedBase
+
+    g = Function('g')
+    assert ConditionSet(f(x), f(x) < g(x)).free_symbols == {x}
+    assert ConditionSet(f(x), f(x) < y).free_symbols == {y}
+    assert ConditionSet(f(x), f(x) < y, Interval(f(x), z)
+                        ).free_symbols == {x, y, z}
+    assert ConditionSet((f(x), y), f(x) + y < g(x), S.Reals**2
+                        ).free_symbols == {x}
+
+    # Mask larger bound expressions before their subexpressions.
+    h = g(f(x), y)
+    assert ConditionSet((f(x), h), f(x) + h < z, S.Reals**2
+                        ).free_symbols == {z}
+
+    inner = ConditionSet(f(x), f(x) < g(x))
+    assert ConditionSet(f(x), Ne(inner, S.EmptySet)).free_symbols == {x}
+    inner = ConditionSet(y, y < f(x))
+    assert not ConditionSet(f(x), Ne(inner, S.EmptySet)).free_symbols
+
+    F = IndexedBase('F')
+    assert ConditionSet(F[x], F[x] < F[y]).free_symbols == F[y].free_symbols
+
+    from sympy.logic.boolalg import Or
+    cond = Or(Eq(f(x), f(x), evaluate=False), Eq(y, 0), evaluate=False)
+    assert ConditionSet(f(x), cond).free_symbols == {y}
+
+
 def test_bound_symbols():
     assert ConditionSet(x, Eq(y, 0), FiniteSet(z)
         ).bound_symbols == [x]
