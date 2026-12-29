@@ -202,6 +202,90 @@ def test_subs_CondSet():
     assert ConditionSet(x, y < 1, S.Integers).subs(y, 0) == S.Integers
 
 
+def test_subs_scope():
+    c = ConditionSet(x, x < y, Interval(x, z))
+    assert c.subs(x, 0) == ConditionSet(x, x < y, Interval(0, z))
+    assert c.subs(c, S.Reals) is S.Reals
+    assert c.subs(z, x) == ConditionSet(x, x < y, FiniteSet(x))
+    assert ConditionSet(x, x**2 < y).subs(x**2, 1) == ConditionSet(x, x**2 < y)
+
+    c = ConditionSet(x, x < y, S.Reals)
+    d = c.subs(y, x)
+    assert d.free_symbols == {x}
+    assert d.dummy_eq(ConditionSet(z, z < x, S.Reals))
+    assert c.subs(z, x) == c
+    assert c.subs(y, z) == ConditionSet(x, x < z, S.Reals)
+
+    c = ConditionSet(x, x + y + z < 0)
+    assert c.subs(y + z, x).dummy_eq(ConditionSet(w, w + x < 0))
+
+    c = ConditionSet((x, y), x + y < z, S.Reals**2)
+    d = c.subs(z, x)
+    assert d.sym[1] == y
+    assert d.free_symbols == {x}
+    assert d.dummy_eq(ConditionSet((w, y), w + y < x, S.Reals**2))
+
+    p = Symbol('p', positive=True)
+    c = ConditionSet(p, p < y, S.Reals)
+    d = c.subs(y, p)
+    assert d.sym.is_positive is True
+    assert d.free_symbols == {p}
+
+
+def test_subs_nested_scope():
+    inner = ConditionSet(x, x < z, Interval(0, y))
+    c = ConditionSet(x, Ne(inner, S.EmptySet))
+    d = c.subs(y, x)
+    assert d.free_symbols == {x, z}
+    assert d.condition == Ne(ConditionSet(x, x < z, Interval(0, x)), S.EmptySet)
+    assert d.sym != x
+
+    d = c.subs(z, x)
+    assert d.free_symbols == {x, y}
+    inner = next(iter(d.condition.atoms(ConditionSet)))
+    assert inner.sym != d.sym
+    assert inner.sym != x
+    assert inner.condition == (inner.sym < x)
+
+    c = ConditionSet(x, Ne(ConditionSet(y, y < z, Interval(0, x)), S.EmptySet))
+    d = c.subs(z, x)
+    assert d.dummy_eq(ConditionSet(w, Ne(
+        ConditionSet(y, y < x, Interval(0, w)), S.EmptySet)))
+
+    c = ConditionSet(x, x < y, ImageSet(Lambda(x, x + z), S.Integers))
+    d = c.subs(z, x)
+    assert d.sym == x
+    assert d.base_set.lamda.expr.free_symbols == {d.base_set.lamda.variables[0], x}
+    assert d.base_set.lamda.variables[0] != x
+
+
+def test_subs_simultaneous_scope():
+    c = ConditionSet(x, x < y, Interval(x, z))
+    d = c.subs({x: 1, y: x}, simultaneous=True)
+    assert d.free_symbols == {x, z}
+    assert d.dummy_eq(ConditionSet(w, w < x, Interval(1, z)))
+
+    d = c.subs({x: y, z: x}, simultaneous=True)
+    assert d == ConditionSet(x, x < y, Interval(y, x))
+
+
+def test_subs_symbol_like_capture():
+    c = ConditionSet(f(x), f(x) < y)
+    d = c.subs(y, f(x))
+    assert d.free_symbols == {x}
+    assert d.condition == (d.sym < f(x))
+    assert c.subs(f, Function('g')) == c
+
+    X = MatrixSymbol('X', 2, 2)
+    Y = MatrixSymbol('Y', 2, 2)
+    c = ConditionSet(X, Eq(X, Y))
+    d = c.subs(Y, X)
+    assert d.free_symbols == {X}
+    assert d.sym != X
+    assert d.sym.shape == X.shape
+    assert d.condition == Eq(d.sym, X)
+
+
 def test_subs_CondSet_tebr():
     with warns_deprecated_sympy():
         assert ConditionSet((x, y), {x + 1, x + y}, S.Reals**2) == \

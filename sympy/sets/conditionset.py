@@ -1,6 +1,7 @@
 from __future__ import annotations
 from sympy.core.singleton import S
 from sympy.core.basic import Basic
+from sympy.core.cache import cacheit
 from sympy.core.containers import Tuple
 from sympy.core.function import Lambda, BadSignatureError
 from sympy.core.logic import fuzzy_bool
@@ -225,18 +226,49 @@ with
             f = f(other)
         return And(f, self.base_set.contains(other))
 
-    def _eval_subs(self, old, new):
+    @cacheit
+    def _subs(self, old, new, **hints):
+        if Basic.is_same(self, old):
+            return new
+
         sym, cond, base = self.args
+        bound = self.bound_symbols
 
-        # Leave bound symbols unchanged in the condition.
-        if sym.subs(old, adummy).has(adummy):
-            return self.func(sym, cond, base.subs(old, new))
+        # The binding applies to the condition only.
+        if (old.free_symbols.intersection(bound)
+                or sym.has(old)
+                or sym._subs(old, adummy).has(adummy)
+                or any(not v.is_symbol and old.has_free(v) for v in bound)):
+            return self.func(sym, cond, base._subs(old, new, **hints))
 
-        cond = cond.subs(old, new)
-        if cond is S.false:
+        capture_new = hints.get('original_new', new)
+        capture_symbols = capture_new.free_symbols
+        reps = {}
+        for v in bound:
+            if (v in capture_symbols
+                    or not v.is_symbol and capture_new.has_free(v)):
+                if v.is_Symbol:
+                    d = Dummy(v.name, **v.assumptions0)
+                elif v.is_Matrix:
+                    d = v.func(Dummy(), *v.shape)
+                else:
+                    d = Dummy(getattr(v, 'name', None),
+                              commutative=v.is_commutative)
+                reps[v] = d
+
+        # Rename before substitution, and keep the original binding if
+        # there was no substitution in its scope.
+        renamed = cond
+        for v, d in reps.items():
+            renamed = renamed._subs(v, d)
+        result = renamed._subs(old, new, **hints)
+        if result is S.false:
             return S.EmptySet
+        if not reps or not Basic.is_same(renamed, result):
+            sym = sym.xreplace(reps)
+            cond = result
 
-        return self.func(sym, cond, base.subs(old, new))
+        return self.func(sym, cond, base._subs(old, new, **hints))
 
     def _kind(self):
         return SetKind(self.sym.kind)
