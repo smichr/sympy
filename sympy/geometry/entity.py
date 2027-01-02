@@ -27,6 +27,7 @@ from sympy.core.evalf import EvalfMixin, N
 from sympy.core.numbers import oo
 from sympy.core.symbol import Dummy
 from sympy.core.sympify import sympify
+from sympy.functions.elementary.complexes import sign
 from sympy.functions.elementary.trigonometric import cos, sin, atan
 from sympy.matrices import eye
 from sympy.multipledispatch import dispatch
@@ -34,6 +35,7 @@ from sympy.printing import sstr
 from sympy.sets import Set, Union, FiniteSet
 from sympy.sets.handlers.intersection import intersection_sets
 from sympy.sets.handlers.union import union_sets
+from sympy.simplify.simplify import simplify
 from sympy.solvers.solvers import solve
 from sympy.utilities.misc import func_name
 from sympy.utilities.iterables import is_sequence
@@ -66,6 +68,45 @@ ordering_of_classes = [
 
 x, y = [Dummy('entity_dummy') for i in range(2)]
 T = Dummy('entity_dummy', real=True)
+
+
+def _orientation(a, b, c):
+    """Return 1, 0 or -1 if a, b, c turn left, are collinear or turn right."""
+    ab = b - a
+    ac = c - a
+    cross = ab.x*ac.y - ab.y*ac.x
+    s = sign(cross)
+    return s if s.is_number and s.is_comparable else sign(simplify(cross))
+
+
+def _segment_meets_side(segment, side):
+    """Return True if segment, whose endpoints are not on side, meets side
+    at a single point.
+    """
+    p, q = segment.points
+    a, b = side.points
+    return bool(_orientation(a, b, p)*_orientation(a, b, q) < 0 and
+        _orientation(p, q, a)*_orientation(p, q, b) <= 0)
+
+
+def _crosses_boundary(shape, segments):
+    """Return True if any of segments, whose endpoints are enclosed by
+    shape, meets a side of shape. Only a non-convex Polygon can be crossed.
+    """
+    from sympy.core.numbers import Float
+    from sympy.geometry.polygon import Polygon, RegularPolygon
+    from sympy.geometry.util import _roundtrip_rational
+    if (not isinstance(shape, Polygon) or isinstance(shape, RegularPolygon)
+            or shape.is_convex()):
+        return False
+    sides = shape.sides
+    floats = set().union(*(s.atoms(Float) for s in list(segments) + sides))
+    if floats:
+        exact = {f: _roundtrip_rational(f) for f in floats}
+        segments = [s.xreplace(exact) for s in segments]
+        sides = [s.xreplace(exact) for s in sides]
+    return any(_segment_meets_side(segment, side)
+        for segment in segments for side in sides)
 
 
 class GeometryEntity(Basic, EvalfMixin):
@@ -275,7 +316,7 @@ class GeometryEntity(Basic, EvalfMixin):
             return self.encloses_point(o)
         elif isinstance(o, Segment):
             return (all(self.encloses_point(x) for x in o.points) and
-                    (not isinstance(self, Polygon) or self.is_convex() or not self.intersection(o)))
+                    not _crosses_boundary(self, [o]))
         elif isinstance(o, (Ray, Line)):
             return False
         elif isinstance(o, Ellipse):
@@ -288,7 +329,7 @@ class GeometryEntity(Basic, EvalfMixin):
                 if not self.encloses_point(o.center):
                     return False
             return (all(self.encloses_point(v) for v in o.vertices) and
-                    (not isinstance(self, Polygon) or self.is_convex() or not self.intersection(o)))
+                    not _crosses_boundary(self, o.sides))
         raise NotImplementedError()
 
     def equals(self, o):
