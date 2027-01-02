@@ -27,6 +27,36 @@ def test_entity():
     assert GeometryEntity.encloses(c, RegularPolygon(Point(8, 8), 1, 3)) is False
 
 
+def test_encloses_nonconvex_polygon():
+    x = Symbol('x')
+    notched = Polygon((0, 0), (6, 0), (6, 2), (2, 2), (2, 6), (0, 6))
+
+    assert notched.encloses(Segment((1, 2), (2, 1))) is True
+    assert notched.encloses(Segment((1, 1), (1, 3))) is True
+    assert notched.encloses(Segment((1, 5), (5, 1))) is False
+    assert notched.encloses(Segment((1, 3), (3, 1))) is False
+    assert notched.encloses(Triangle((1, 1), (1, 2), (2, 1))) is True
+    assert notched.encloses(Triangle((1, 1), (1, 5), (5, 1))) is False
+    assert notched.encloses(RegularPolygon((1, 1), Rational(1, 2), 4)) is True
+    assert notched.encloses(
+        RegularPolygon((Rational(19, 10), Rational(19, 10)), Rational(9, 5), 4)) is False
+
+    stepped = Polygon((0, 0), (5, 0), (5, 3), (3, 3), (3, 1), (2, 1), (2, 2), (0, 2))
+    assert stepped.encloses(Segment((1, 1), (4, 1))) is False
+    assert notched.encloses(Segment((Rational(1, 2), 2), (1, 2))) is True
+
+    assert notched.n().encloses(Segment((1, 2), (2, 1)).n()) is True
+    assert notched.n().encloses(Segment((1, 5), (5, 1)).n()) is False
+    small = notched.scale(Rational(1, 10), Rational(1, 10)).n()
+    corner = Segment((Rational(1, 10), Rational(3, 10)), (Rational(3, 10), Rational(1, 10)))
+    assert small.encloses(corner.n()) is False
+    assert small.encloses(Triangle(*corner.points, (Rational(1, 10), Rational(1, 10))).n()) is False
+
+    shifted = notched.translate(x)
+    assert shifted.encloses(Segment((x + 1, 2), (x + 2, 1))) is True
+    assert shifted.encloses(Segment((x + 1, 5), (x + 5, 1))) is False
+
+
 def test_svg():
     a = Symbol('a')
     b = Symbol('b')

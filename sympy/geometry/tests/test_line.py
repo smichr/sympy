@@ -6,7 +6,7 @@ from sympy.core.symbol import (Symbol, symbols)
 from sympy.functions.elementary.miscellaneous import Max, Min, sqrt
 from sympy.functions.elementary.piecewise import Piecewise
 from sympy.functions.elementary.trigonometric import (acos, cos, sin)
-from sympy.sets import EmptySet
+from sympy.sets import EmptySet, Union
 from sympy.simplify.simplify import simplify
 from sympy.functions.elementary.trigonometric import tan
 from sympy.geometry import (Circle, GeometryError, Line, Point, Ray,
@@ -1001,3 +1001,8 @@ def test_ray_containment_nonnegative_source():
         d = q - p
         assert r.contains(Ray(p + a*d, p + (a + 1)*d)) is True
         assert r.contains(Ray(p + a*d, p + (a - 1)*d)) is False
+    x = Symbol('x', real=True)
+    r = Ray((0, 0), (1, 0))
+    opposite = Ray((x, 0), (x - 1, 0))
+    assert r.contains(opposite) is False
+    assert Union(r, opposite) == Union(r, opposite, evaluate=False)
